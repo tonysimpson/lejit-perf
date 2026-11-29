@@ -31,10 +31,9 @@ long run.
   install its packages, or fails it under plain CPython. Third-party packages
   are installed by pip, pinned as pyperformance pins them, into
   `build/pydeps/<version>/<script>/` on first use. The `hg_*` benchmarks
-  (lejit-perf's own, not pyperformance's) run Mercurial 7.2.4 in-process,
-  built from source with its C extensions and no Rust, and each again as
-  `hg_*_pure` with its pure Python modules only, on Mercurial's own
-  repository at the 7.2.4 release, which
+  (lejit-perf's own, not pyperformance's) run Mercurial 7.2.4 in-process
+  with its pure Python modules only (none of its C or Rust extensions), on
+  Mercurial's own repository at the 7.2.4 release, which
   `tools/pyperformance_extended/hg_repo.py` clones into `build/hg/` (about
   100 MB) on first use. Mercurial 7.2.4 needs 3.9 or later, so they are
   skipped on 3.7 and 3.8. `instrcount.py`, the core

@@ -1,7 +1,7 @@
 """
 Mercurial commands run in-process against Mercurial's own repository (made
-by hg_repo.py under build/hg/), with Mercurial's C extensions, or with
---pure its pure Python modules only. Never its Rust extensions.
+by hg_repo.py under build/hg/), with Mercurial's pure Python modules only:
+none of its C or Rust extensions.
 """
 
 import os
@@ -9,7 +9,8 @@ import sys
 
 import pyperf
 
-PURE = '--pure' in sys.argv
+# hg_repo.py imports this to make the repository faster with the C extensions
+PURE = __name__ == '__main__'
 os.environ.update(HGRCPATH='', HGPLAIN='1', HGENCODING='utf-8',
                   HGMODULEPOLICY='py' if PURE else 'c')
 if PURE:
@@ -53,11 +54,10 @@ def bench_hg(loops, args, out):
 if __name__ == "__main__":
     runner = pyperf.Runner()
     runner.argparser.add_argument('command', choices=sorted(COMMANDS))
-    runner.argparser.add_argument('--pure', action='store_true')
     runner.argparser.add_argument('--output', help='write the output here, not to /dev/null')
     options = runner.parse_args()
-    assert policy.policy == (b'py' if PURE else b'c'), policy.policy
-    name = 'hg_' + options.command + ('_pure' if PURE else '')
+    assert policy.policy == b'py', policy.policy
+    name = 'hg_' + options.command
     runner.metadata['description'] = 'Mercurial: hg ' + options.command
     wc, args = COMMANDS[options.command]
     os.chdir(os.path.join(DATA, wc))
