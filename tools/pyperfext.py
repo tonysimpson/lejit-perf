@@ -18,8 +18,11 @@ row saying how, and the rest go on.
 Third-party packages are installed with pip, pinned as pyperformance pins
 them, one directory per script and CPython version under build/pydeps/, put
 on sys.path only for that benchmark; a directory is made again when its pins
-change. tools/instrcount.py, tools/pyperf37.py and tools/pyperformance/ are
-untouched, so the core counts and the history's tool name are too.
+change. A script with data to make (PREPARE in benchmarks.py) has its
+preparing script run first, plain, in this Python with its packages; a
+benchmark whose data can't be made is skipped. tools/instrcount.py,
+tools/pyperf37.py and tools/pyperformance/ are untouched, so the core
+counts and the history's tool name are too.
 """
 import asyncio
 import builtins
@@ -102,6 +105,27 @@ def install_deps(benches):
             if p.returncode:
                 lines = [l for l in p.stdout.splitlines() if l.strip()]
                 f.write('failed: %s\n' % (lines[-1] if lines else 'pip failed'))
+
+
+def prepare(benches):
+    """run the PREPARE script of each of benches' scripts that has one,
+    plain in this Python with the script's packages; why each script whose
+    preparation failed can't run"""
+    scripts = manifest().get('PREPARE', {})
+    failed = {}
+    for s in sorted({stem(b) for b in benches if b.extended and stem(b) in scripts}):
+        d = os.path.join(PYDEPS, platform.python_version(), s)
+        if len(open(os.path.join(d, '.pins')).read().splitlines()) > 1:
+            continue                   # missing says why
+        p = subprocess.run([sys.executable, os.path.join(EXTENDED_DIR, scripts[s])],
+                           stderr=subprocess.PIPE, universal_newlines=True,
+                           preexec_fn=instrcount.limit,
+                           env=dict(os.environ, PYTHONPATH=d, PYTHONHASHSEED='0'))
+        sys.stderr.write(p.stderr)
+        if p.returncode:
+            last = (p.stderr.strip().splitlines() or ['?'])[-1]
+            failed[s] = "data can't be made: %s" % last[-80:]
+    return failed
 
 
 def use_deps(b):
@@ -265,8 +289,12 @@ def main(argv):
     me = os.path.abspath(__file__)
     chosen = [b for b in extended() if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
+    unprepared = prepare(chosen)
     total = 0
     for b in chosen:
+        if stem(b) in unprepared:
+            print('%-32s skipped: %s' % (b.name, unprepared[stem(b)]), flush=True)
+            continue
         declared = names(b)
         if declared[:1] and declared[0].startswith('skipped: '):
             print('%-32s %s' % (b.name, declared[0]), flush=True)

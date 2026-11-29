@@ -6,10 +6,17 @@ needs: what a Python must have for the benchmark, checked before it runs
 doesn't compile on a version is skipped there too.
 
 REQUIREMENTS: pyperformance's pins for a script's third-party packages,
-installed per CPython version into build/pydeps/ (tools/pyperfext.py).
+installed per CPython version into build/pydeps/ (tools/pyperfext.py); an
+item starting with -- is an option to pip.
+
+PREPARE: a script here that makes a benchmark script's data under build/,
+run before it is counted (tools/pyperfext.py:prepare).
 
 The scripts and their data are pyperformance's (MIT, COPYING), with only
-the paths to their data changed.
+the paths to their data changed, except bm_hg.py and hg_repo.py, which are
+lejit-perf's: Mercurial 7.2.4 built from source with its C extensions and
+no Rust, on Mercurial's own repository, each command also run --pure (its
+pure Python modules only).
 """
 
 # (name, script, options, needs)
@@ -55,6 +62,20 @@ BENCHMARKS = [
     ('docutils', 'docutils', [], ['docutils']),
     ('dulwich_log', 'dulwich_log', [], ['dulwich']),
     ('genshi', 'genshi', [], ['genshi']),
+    ('hg_log', 'hg', ['log'], ['mercurial']),
+    ('hg_log_pure', 'hg', ['log', '--pure'], ['mercurial']),
+    ('hg_log_revset', 'hg', ['log_revset'], ['mercurial']),
+    ('hg_log_revset_pure', 'hg', ['log_revset', '--pure'], ['mercurial']),
+    ('hg_status', 'hg', ['status'], ['mercurial']),
+    ('hg_status_pure', 'hg', ['status', '--pure'], ['mercurial']),
+    ('hg_status_dirty', 'hg', ['status_dirty'], ['mercurial']),
+    ('hg_status_dirty_pure', 'hg', ['status_dirty', '--pure'], ['mercurial']),
+    ('hg_diff', 'hg', ['diff'], ['mercurial']),
+    ('hg_diff_pure', 'hg', ['diff', '--pure'], ['mercurial']),
+    ('hg_annotate', 'hg', ['annotate'], ['mercurial']),
+    ('hg_annotate_pure', 'hg', ['annotate', '--pure'], ['mercurial']),
+    ('hg_files', 'hg', ['files'], ['mercurial']),
+    ('hg_files_pure', 'hg', ['files', '--pure'], ['mercurial']),
     ('html5lib', 'html5lib', [], ['html5lib']),
     ('json_dumps', 'json_dumps', [], []),
     ('json_loads', 'json_loads', [], []),
@@ -104,6 +125,7 @@ REQUIREMENTS = {
     'docutils': ['docutils==0.18.1'],
     'dulwich_log': ['certifi==2021.5.30', 'dulwich==0.20.23', 'urllib3==1.26.5'],
     'genshi': ['genshi==0.7.7', 'six==1.16.0'],
+    'hg': ['--no-binary=mercurial', 'mercurial==7.2.4'],
     'html5lib': ['html5lib==1.1', 'six==1.16.0', 'webencodings==0.5.1'],
     'mako': ['mako==1.1.4', 'markupsafe==2.0.1'],
     'networkx': ['networkx==3.4.2'],
@@ -116,4 +138,8 @@ REQUIREMENTS = {
     'tornado_http': ['tornado==6.5.2'],
     'xdsl': ['xdsl==0.54.3'],
     'yaml': ['pyyaml==6.0.1'],
+}
+
+PREPARE = {
+    'hg': 'hg_repo.py',
 }
