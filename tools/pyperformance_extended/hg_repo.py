@@ -7,8 +7,7 @@
 
 Cloned without clone bundles or stream clones, recomputing every delta and
 storing with zlib (--pure has no zstd), so the store is the same byte for
-byte whenever it is
-made with the same Mercurial. Working files get one fixed time, and the
+byte whenever it is made with the same Mercurial. Working files get one fixed time, and the
 dirstate records them, so status reads no file and writes nothing. Then
 each command bm_hg.py runs is run once, so caches are filled before any is
 counted; the commands are checked to leave both repositories unchanged.
