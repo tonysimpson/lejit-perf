@@ -31,8 +31,8 @@ COMMANDS = {
                             " and not merge()", '-T', '{rev} {files}\n']),
     'status': ('repo', ['status']),
     'status_dirty': ('dirty', ['status']),
-    'diff': ('repo', ['diff', '-r', '7.2.2', '-r', '7.2.3']),
-    'annotate': ('repo', ['annotate', '-n', '-u', 'mercurial/mdiff.py']),
+    'diff': ('repo', ['diff', '-r', '7.2.2', '-r', '7.2.3~16']),
+    'annotate': ('repo', ['annotate', '-r', '4.5', '-n', '-u', 'mercurial/mdiff.py']),
     'files': ('repo', ['files', '-r', '7.2.3']),
 }
 
