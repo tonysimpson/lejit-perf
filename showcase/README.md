@@ -6,4 +6,4 @@ Run one: `prlimit --as=4000000000 <python> showcase/<name>.py` with LeJIT on, th
 
 | program | shows | expected | measured (3.15, main) |
 |---|---|---|---|
-| `particles.py` | Vec temporaries virtual; compact Vecs with raw float slots (#627); a generator compiled into its loop (#622, #626) | near native in the pair loop | 1.46× at 0f7498e2 (`run(500, 600)`); being looked into |
+| `particles.py` | Vec temporaries virtual; compact Vecs with raw float slots (#627); a generator compiled into its loop (#622, #626) | near native in the pair loop | 1.46× at 0f7498e2 (`run(500, 600)`). Causes: `__sub__` in the compiled-in generator isn't inlined (65% of the time; trying it gave 5.4×); `ps` and the Particles are real, so pos/vel are boxed (compact lists); stores of `.vel` make Vecs real. |
