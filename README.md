@@ -30,7 +30,13 @@ long run.
   Python that can't compile it, lacks a module or attribute it needs, can't
   install its packages, or fails it under plain CPython. Third-party packages
   are installed by pip, pinned as pyperformance pins them, into
-  `build/pydeps/<version>/<script>/` on first use. `instrcount.py`, the core
+  `build/pydeps/<version>/<script>/` on first use. The `hg_*` benchmarks
+  (lejit-perf's own, not pyperformance's) run Mercurial 7.2.4 in-process
+  with its pure Python modules only (none of its C or Rust extensions), on
+  Mercurial's own repository at the 7.2.4 release, which
+  `tools/pyperformance_extended/hg_repo.py` clones into `build/hg/` (about
+  100 MB) on first use. Mercurial 7.2.4 needs 3.9 or later, so they are
+  skipped on 3.7 and 3.8. `instrcount.py`, the core
   set and the history are unchanged by it.
 - `tools/bench.py`: small kernels, LeJIT against CPython.
 - `tools/smoke.py`, `tools/smoke_loops.py`, `tools/smoke_budgets.txt`: the
