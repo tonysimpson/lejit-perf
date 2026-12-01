@@ -33,6 +33,13 @@ long run.
   `build/pydeps/<version>/<script>/` on first use. `instrcount.py`, the core
   set and the history are unchanged by it.
 - `tools/bench.py`: small kernels, LeJIT against CPython.
+- `tools/smoke.py`, `tools/smoke_loops.py`, `tools/smoke_budgets.txt`: the
+  smoke test to run before pushing a change to the compiler: warm
+  instructions per pass of 15 small hot loops (an instance that should stay
+  virtual, generators, calls, dicts, strings...) against a budget each, set
+  from main plus 10%, in about 2 seconds once LeJIT is built. Exits 1 if any
+  loop is over. Budgets are kept for 3.15 and 3.11; `--update` rewrites the
+  version's after a change that is meant to move them.
 - `tools/benchmarks.sh`: installs LeJIT, runs both, and keeps the tables in
   `build/bench/`.
 - `tools/setup.sh`, `tools/lejitenv.py`: the Pythons and venvs, and the
@@ -69,6 +76,7 @@ long run.
 
 Examples:
 
+    python3 tools/smoke.py --python 3.15 --lejit ~/work/lejit-worktrees/my-branch
     python3 tools/instrcount.py warm -k richards -k nbody -r 2
     python3 tools/pyperfext.py warm --python 3.15 -k regex -r 2
     python3 tools/cyclecount.py --python 3.10 --lejit my-branch -k richards
