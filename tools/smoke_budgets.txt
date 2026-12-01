@@ -1,0 +1,32 @@
+# loop, Python version, budget: the most warm instructions per pass
+# (main's count plus 10%), written by tools/smoke.py --update
+fast_class       3.11        219
+point            3.11        136
+int_arith        3.11         31
+float_arith      3.11         40
+listcomp         3.11       2925
+range_loop       3.11        213
+generator        3.11        507
+yield_from       3.11       3530
+method_call      3.11        415
+attr_read        3.11         42
+dict_get_set     3.11        791
+str_build        3.11       2133
+closure          3.11         65
+isinstance       3.11       4194
+nested_call      3.11        136
+fast_class       3.15        211
+point            3.15        136
+int_arith        3.15         39
+float_arith      3.15         48
+listcomp         3.15       2644
+range_loop       3.15        346
+generator        3.15        766
+yield_from       3.15        231
+method_call      3.15         95
+attr_read        3.15         56
+dict_get_set     3.15        846
+str_build        3.15       2245
+closure          3.15         80
+isinstance       3.15       5036
+nested_call      3.15        151
