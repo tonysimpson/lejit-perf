@@ -22,6 +22,7 @@ PYTHONHASHSEED=0 and address-space randomisation off, as instrcount.py.
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -74,6 +75,20 @@ def per_pass(py, env, name, passes):
     return (count(py, env, name, passes) - count(py, env, name, 0)) / passes
 
 
+def measured(ref):
+    """ref, and for a checkout its commit and whether it had changes"""
+    if not os.path.isdir(ref):
+        return ref
+    git = ['git', '-C', ref]
+    head = subprocess.run(git + ['rev-parse', '--short=12', 'HEAD'], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, universal_newlines=True).stdout.strip()
+    if not head:
+        return ref
+    dirty = subprocess.run(git + ['status', '--porcelain', '--untracked-files=normal'],
+                           stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
+    return '%s at %s%s' % (ref, head, ' with uncommitted changes' if dirty else '')
+
+
 def read_budgets():
     """{version: {loop: budget}}"""
     budgets = {}
@@ -118,6 +133,9 @@ def main(argv):
     if ref:
         target = os.path.join(SMOKE_BUILDS, '%s-%s' % (
             full, re.sub(r'[^\w.-]+', '_', os.path.abspath(ref) if os.path.isdir(ref) else ref)))
+        # pip --target leaves a package already there in place
+        if os.path.isdir(target):
+            shutil.rmtree(target)
         lejitenv.install(py, ref, target)
         env['PYTHONPATH'] = target
     from smoke_loops import LOOPS
@@ -137,7 +155,7 @@ def main(argv):
         else:
             verdict = 'ok'
         print('%-16s %8.0f  budget %8s  %s' % (name, figures[name], budget or '-', verdict))
-    print('%s, %s, %.0f s' % (version, ref or py, time.time() - start))
+    print('%s, %s, %.0f s' % (version, measured(ref) if ref else py, time.time() - start))
     if update:
         mine.update((n, int(figures[n] * HEADROOM + 0.5)) for n in names)
         budgets[version] = mine
