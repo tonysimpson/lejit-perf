@@ -28,6 +28,7 @@ import collections
 import os
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 
@@ -70,7 +71,11 @@ PLUMBING = re.compile(r'^(psyco_realsite_compute|psyco_compute_virtual|compute_v
 
 def build(py, ref):
     version = lejitenv.output([py, '-c', 'import platform; print(platform.python_version())'])
+    if not version:
+        raise SystemExit('%s: no Python version' % py)
     target = os.path.join(BUILDS, version)
+    # pip --target won't replace what an earlier run installed there
+    shutil.rmtree(target, ignore_errors=True)
     lejitenv.install(py, ref, target, dev={'LEJIT_DEV_REALSITES': '1'})
     return target
 
