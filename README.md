@@ -74,6 +74,9 @@ long run.
   revisions or checkouts, per test and benchmark. Builds with
   `LEJIT_DEV_CODESTATS=1` in its own trees and needs `capstone` in the Python
   that runs it.
+- `tools/realsites.py NAME... --python 3.15 --lejit DIR`: where LeJIT makes
+  values real, ranked by run-time count, per benchmark, showcase or script
+  (a `LEJIT_DEV_REALSITES=1` build under `build/realsites/`).
 - `tools/profile_bench.py BENCH SECONDS`: one benchmark warm, for `perf
   record`; run it with a venv's Python after `tools/lejitenv.py install`.
 - `mite/`: Tony's mite load-testing framework benchmarked with and without

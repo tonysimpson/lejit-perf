@@ -105,13 +105,15 @@ def venv_python(base, suffix=''):
     return py
 
 
-def install(py, ref, target=None):
+def install(py, ref, target=None, dev=None):
     """pip install LeJIT from ref (a GitHub ref or a local directory) into
-    the venv whose python is py, or into the directory target with it"""
+    the venv whose python is py, or into the directory target with it;
+    dev, a dict of LEJIT_DEV_ settings, makes it that build instead"""
     # a release build, but LEJIT_DEV_FALLBACK still chooses whether a CPython
     # LeJIT doesn't yet support gets the real thing
     env = {k: v for k, v in os.environ.items()
            if k == 'LEJIT_DEV_FALLBACK' or not k.startswith(('LEJIT_DEV_', 'LE_'))}
+    env.update(dev or {})
     pip = [py, '-m', 'pip', 'install', '-q', '--disable-pip-version-check', '--no-deps',
            '--force-reinstall', '--no-build-isolation', '--no-cache-dir']
     if target:
