@@ -46,8 +46,10 @@ long run.
   from main plus 10%, in about 2 seconds once LeJIT is built. Exits 1 if any
   loop is over. Budgets are kept for 3.15 and 3.11; `--update` rewrites the
   version's after a change that is meant to move them.
-- `tools/benchmarks.sh`: installs LeJIT, runs both, and keeps the tables in
-  `build/bench/`.
+- `tools/showcases.py`: the showcases, LeJIT against CPython, one run each.
+- `tools/benchmarks.sh`: installs LeJIT, times the small kernels,
+  pyperformance's core set, the extended set (`tools/pyperfext.py time`)
+  and the showcases, and keeps the tables in `build/bench/`.
 - `tools/setup.sh`, `tools/lejitenv.py`: the Pythons and venvs, and the
   LeJIT install every tool does.
 - **CPython's own JIT:** `--cpython-jit PATH` in place of `--python` and

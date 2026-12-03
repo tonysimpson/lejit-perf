@@ -127,19 +127,24 @@ def load(script):
     return [b for r in made for b in r.benches]
 
 
+def measure(timed, n=None):
+    """(loops, best time of five) of timed(loops) after one warm-up, the
+    loops calibrated to about TARGET when n is None"""
+    if n is None:
+        n = 1
+        while timed(n) < TARGET / 4 and n < 1 << 20:
+            n *= 2
+        n = max(1, int(n * TARGET / max(timed(n), 1e-6)))
+    timed(n)               # warm-up (and compilation)
+    return n, min(timed(n) for _ in range(5))
+
+
 def child(mode, script, loops):
     if mode == 'lejit':
         start_lejit()
     out = {}
     for name, timed in load(script):
-        n = loops.get(name)
-        if n is None:          # calibrate
-            n = 1
-            while timed(n) < TARGET / 4 and n < 1 << 20:
-                n *= 2
-            n = max(1, int(n * TARGET / max(timed(n), 1e-6)))
-        timed(n)               # warm-up (and compilation)
-        out[name] = (n, min(timed(n) for _ in range(5)))
+        out[name] = measure(timed, loops.get(name))
     print('RESULT ' + repr(out))
 
 
