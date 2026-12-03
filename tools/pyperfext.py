@@ -6,6 +6,11 @@ counts the core set (the 23 in tools/pyperformance/), by its functions.
     python3 tools/pyperfext.py cold|warm [--set extended|all] [-k NAME]
                                [-b BENCH | --each] [-n 20] [-r 1] [--plain]
                                [--python V] [--lejit REF]
+    python3 tools/pyperfext.py time [-k NAME] [--python V] [--lejit REF]
+
+time prints times, not counts: each bench timed as tools/pyperf37.py times
+the core set (loops calibrated on CPython, one warm-up, best of five, a
+fresh process per mode), against plain CPython, with their geometric mean.
 
 --set all runs tools/instrcount.py's rows and total for the core set first,
 as it prints them, then the extended rows and "total extended". The other
@@ -272,6 +277,75 @@ def failed(me, mode, b, only):
     return 'skipped: fails under plain CPython'
 
 
+def child_time(mode, name, loops):
+    """the timed process: why b can't run, else each bench's (loops, best
+    time), loops calibrated where loops has none"""
+    b = find(name)
+    reason = missing(b)
+    if reason:
+        print('SKIPPED ' + reason)
+        return
+    if mode == 'lejit':
+        pyperf37.start_lejit()
+    out = {}
+
+    def run(bench_name, timed):
+        out[bench_name] = pyperf37.measure(timed, loops.get(bench_name))
+    load(b, run)
+    print('RESULT ' + repr(out))
+
+
+def run_time(mode, b, loops):
+    """child_time's answer: ('ok', results), ('skipped', why) or ('failed', why)"""
+    try:
+        p = subprocess.run([sys.executable, os.path.abspath(__file__), '--time', mode, b.name,
+                            repr(loops)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True, timeout=900, preexec_fn=instrcount.limit,
+                           env=dict(os.environ, PYTHONHASHSEED='0'))
+    except subprocess.TimeoutExpired:
+        return 'failed', 'timed out'
+    for line in reversed(p.stdout.splitlines()):
+        if line.startswith('SKIPPED '):
+            return 'skipped', line[8:]
+        if line.startswith('RESULT ') and not p.returncode:
+            return 'ok', eval(line[7:])
+    return 'failed', (p.stderr.strip().splitlines() or ['?'])[-1][-80:]
+
+
+def time_main(argv):
+    keys = [argv[i + 1] for i, a in enumerate(argv) if a == '-k']
+    chosen = [b for b in extended() if not keys or any(k in b.name for k in keys)]
+    install_deps(chosen)
+    unprepared = prepare(chosen)
+    print('%-34s %9s %9s %8s' % ('', 'CPython', 'LeJIT', 'speed-up'), flush=True)
+    ratios = []
+    for b in chosen:
+        if stem(b) in unprepared:
+            print('%-34s skipped: %s' % (b.name, unprepared[stem(b)]), flush=True)
+            continue
+        how, plain = run_time('plain', b, {})
+        if how != 'ok':
+            why = 'skipped' if how == 'skipped' else 'skipped: fails under plain CPython'
+            print('%-34s %s: %s' % (b.name, why, plain), flush=True)
+            continue
+        how, jit = run_time('lejit', b, {k: v[0] for k, v in plain.items()})
+        for name, (n, tp) in sorted(plain.items()):
+            row = name if len(plain) > 1 else b.name
+            if how != 'ok' or name not in jit:
+                print('%-34s %8.3fs   LeJIT failed: %s' % (row, tp, jit if how != 'ok' else '?'),
+                      flush=True)
+                continue
+            tn = jit[name][1]
+            ratios.append(tp / tn)
+            print('%-34s %8.3fs %8.3fs %7.2fx %6d' % (row, tp, tn, tp / tn, n), flush=True)
+    if ratios:
+        g = 1.0
+        for r in ratios:
+            g *= r
+        print('%-34s %28.2fx  (%d benchmarks)' % ('geometric mean', g ** (1 / len(ratios)),
+                                                   len(ratios)))
+
+
 def main(argv):
     what = argv[0]
     which = argv[argv.index('--set') + 1] if '--set' in argv else 'extended'
@@ -321,6 +395,12 @@ if __name__ == '__main__':
         child_bench(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
     elif sys.argv[1:2] == ['--names']:
         child_names(sys.argv[2])
+    elif sys.argv[1:2] == ['--time']:
+        child_time(sys.argv[2], sys.argv[3], eval(sys.argv[4]))
+    elif sys.argv[1:2] == ['time']:
+        import lejitenv
+        lejitenv.prepare(sys.argv)
+        time_main(sys.argv[1:])
     elif sys.argv[1:2] in (['cold'], ['warm']):
         import lejitenv
         lejitenv.prepare(sys.argv)
