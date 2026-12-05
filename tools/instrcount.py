@@ -112,6 +112,21 @@ def warm(me, mode, p, n, b, reps):
     return cs
 
 
+def failed(me, mode, p, b, e):
+    """the row of a count that failed: how, and whether plain CPython
+    fails too"""
+    how = 'failed under plain CPython'
+    if mode == 'lejit':
+        how = 'failed under LeJIT'
+        try:
+            count([me, '--bench', 'plain', p, '1', '0', b])
+        except (RuntimeError, subprocess.TimeoutExpired):
+            how = 'skipped: fails under plain CPython'
+    # count's message is its arguments, then the child's stderr
+    lines = str(e).split(']: ', 1)[-1].strip().splitlines()
+    return '%s: %s' % (how, lines[-1][-120:] if lines else type(e).__name__)
+
+
 def selected(paths, keys):
     if not keys:
         return paths
@@ -135,10 +150,14 @@ def main(argv):
     each = '--each' in argv
     for p, b in [(p, b) for p in paths
                  for b in (bench_names(p) if each else benches or [''])]:
-        if what == 'cold':
-            cs = [count([me, '--bench', mode, p, '1', '0', b]) for _ in range(reps)]
-        else:
-            cs = warm(me, mode, p, n, b, reps)
+        try:
+            if what == 'cold':
+                cs = [count([me, '--bench', mode, p, '1', '0', b]) for _ in range(reps)]
+            else:
+                cs = warm(me, mode, p, n, b, reps)
+        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            print('%-24s %s' % (b or name_of(p), failed(me, mode, p, b, e)), flush=True)
+            continue
         total += cs[0]
         print('%-24s %s' % (b or name_of(p), ' '.join('%15d' % c for c in cs)), flush=True)
     print('%-24s %15d' % ('total', total))
