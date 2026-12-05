@@ -77,8 +77,11 @@ long run.
   `LEJIT_DEV_CODESTATS=1` in its own trees and needs `capstone` in the Python
   that runs it.
 - `tools/realsites.py NAME... --python 3.15 --lejit DIR`: where LeJIT makes
-  values real, ranked by run-time count, per benchmark, showcase or script
-  (a `LEJIT_DEV_REALSITES=1` build under `build/realsites/`).
+  values real, ranked by run-time count, per benchmark, showcase or script.
+  It runs the program under pointbreak (`~/work/pointbreak`, or
+  `--pointbreak DIR`; its `.venv` runs the tool) with LeJIT built as it ships
+  under `build/realsites/`, so LeJIT needs no hooks; it needs `pahole` and
+  `addr2line`.
 - `tools/profile_bench.py BENCH SECONDS`: one benchmark warm, for `perf
   record`; run it with a venv's Python after `tools/lejitenv.py install`.
 - `mite/`: Tony's mite load-testing framework benchmarked with and without
