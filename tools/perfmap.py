@@ -10,7 +10,9 @@ compiled and its bytecode position on entry, and the buffer's start on
 return. Each buffer is written to /tmp/perf-PID.map as running to the
 next buffer's start (capped), so `perf report` names it
 `qualname@position (file)`. perf records the process meanwhile; the
-report is printed by DSO and by symbol, into OUT (default perf.data).
+recording goes to OUT (default perf.data). With DUMP=FILE, the compiled
+code is saved there as the process finalizes: for each buffer, its start
+and size (8 bytes each, little-endian) then its bytes.
 
 Trapping slows compiling only; warm code runs untrapped. One thread.
 The prof venv: pointbreak (its .py and built extensions copied in),
@@ -80,6 +82,20 @@ def main():
         return True
 
     db.add_breakpoint('psyco_compile_code', compiling)
+    dump = os.environ.get('DUMP')
+
+    def finalizing(db):
+        # the compiled code, saved while the process still has it
+        order = sorted(starts)
+        with open(dump, 'wb') as f:
+            for i, s in enumerate(order):
+                end = order[i + 1] if i + 1 < len(order) else s + CAP
+                n = min(end - s, CAP)
+                f.write(s.to_bytes(8, 'little') + n.to_bytes(8, 'little'))
+                f.write(db.read(s, n))
+        return False
+    if dump:
+        db.add_breakpoint('Py_FinalizeEx', finalizing)
     perf = subprocess.Popen(['perf', 'record', '-q', '-F', '2000', '-o', out,
                              '-p', str(pid)])
     try:
