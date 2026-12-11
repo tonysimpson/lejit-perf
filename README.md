@@ -14,7 +14,7 @@ Every tool then runs on `--python` (a version, pyenv's newest installed
 match, or a path; default 3.10) with `--lejit` installed into that version's
 venv first, a release build by pip: a GitHub ref of `tonysimpson/lejit`
 (branch, tag or full SHA) or a local directory, which is copied, so nothing
-is built in it; default the `LEJIT` environment variable, else `main`. Run
+is built in it; default the `LEJIT` environment variable, else the local checkout `~/work/lejit` (its `main` is never pushed, so GitHub's is behind). Run
 Python under `prlimit --as=4000000000`, and take a heavy-job slot before a
 long run.
 

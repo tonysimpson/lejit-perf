@@ -7,7 +7,7 @@ under build/venv/, with LeJIT installed into it by pip.
                                   default 3.10
     --lejit REF | DIR             a GitHub ref of tonysimpson/lejit (branch,
                                   tag or full SHA), or a local checkout;
-                                  default $LEJIT, else main
+                                  default $LEJIT, else ~/work/lejit
     --cpython-jit PATH            instead, plain CPython at PATH (a build
                                   configured with --enable-experimental-jit)
                                   with its own JIT on (PYTHON_JIT=1), no
@@ -31,6 +31,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENVS = os.path.join(ROOT, 'build', 'venv')
 LEJIT_URL = 'git+https://github.com/tonysimpson/lejit@'
+# the local checkout: its main is never pushed, so GitHub's is behind
+DEFAULT_LEJIT = os.path.expanduser('~/work/lejit')
 # the versions setup.sh installs, as CI and the history use them
 DEFAULT_VERSIONS = ['3.7.17', '3.8.20', '3.9.21', '3.10.16', '3.11.11', '3.12.9', '3.13.2', '3.14.10', '3.15.2']
 DEFAULT_PYTHON = '3.10'
@@ -181,7 +183,7 @@ def prepare(argv):
     if ours() and spec is None and ref is None:
         return
     py = venv_python(find_python(spec or DEFAULT_PYTHON))
-    install(py, ref or os.environ.get('LEJIT') or 'main')
+    install(py, ref or os.environ.get('LEJIT') or DEFAULT_LEJIT)
     sys.stdout.flush()
     os.execv(py, [py] + argv)
 
@@ -194,5 +196,5 @@ if __name__ == '__main__':
         raise SystemExit(__doc__)
     py = venv_python(find_python(spec or DEFAULT_PYTHON))
     if what == 'install':
-        install(py, ref or os.environ.get('LEJIT') or 'main')
+        install(py, ref or os.environ.get('LEJIT') or DEFAULT_LEJIT)
     print(py)

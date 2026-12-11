@@ -7,7 +7,7 @@ compact value becomes a real object, ranked by how many times it ran.
 A name is a pyperformance benchmark (tools/pyperformance/bm_NAME.py), an
 extended one as tools/pyperfext.py names it (networkx_connected_components),
 a showcase (showcase/NAME.py) or a script's path. LeJIT (--lejit DIR, else
-$LEJIT, else main) is built as it ships into build/realsites/<version>,
+$LEJIT, else ~/work/lejit) is built as it ships into build/realsites/<version>,
 once per run, for the venv of --python (default 3.10). A benchmark runs
 once to compile and then -n iterations (default 5); only those iterations
 are counted, not the imports and the first iteration's compiling. A
@@ -692,7 +692,7 @@ def main(argv):
     if not argv or any(a.startswith('-') for a in argv):
         raise SystemExit(__doc__)
     py = lejitenv.venv_python(lejitenv.find_python(spec or lejitenv.DEFAULT_PYTHON))
-    target = build(py, ref or os.environ.get('LEJIT') or 'main')
+    target = build(py, ref or os.environ.get('LEJIT') or lejitenv.DEFAULT_LEJIT)
     failed = 0
     for name in argv:
         failed |= realsites(py, target, name, iterations, top, limit)
