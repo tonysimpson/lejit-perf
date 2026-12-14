@@ -3,6 +3,7 @@ mode, best of three runs, results checked equal.
 
     python3 tools/bench.py            # table
     python3 tools/bench.py -k mandel  # only names containing 'mandel'
+    python3 tools/bench.py --pypy PATH   # PyPy's columns too: it runs the plain child
 
 --python and --lejit pick the Python and the LeJIT, which is installed into
 that Python's venv first (tools/lejitenv.py: default 3.10 and main).
@@ -363,9 +364,12 @@ def child(mode, name):
 def main():
     import lejitenv
     lejitenv.prepare(sys.argv)
+    pypy = pyperf37.take_pypy(sys.argv)
     names = [b[0] for b in BENCHMARKS]
     if '-k' in sys.argv:
         names = [n for n in names if sys.argv[sys.argv.index('-k') + 1] in n]
+    if pypy:
+        return pypy_main(names, pypy)
     print('%-14s %9s %9s %7s  %s' % ('', 'CPython', 'LeJIT', 'speed-up', ''))
     tp = tn = 0.0
     for name in names:
@@ -392,6 +396,59 @@ def main():
         print('%-14s %8.3fs %8.3fs %7.1fx' % ('total', tp, tn, tp / tn))
     else:
         print('(no benchmark matches)')
+
+
+def run_child(mode, name, python=None):
+    """(time, result, compile info) of the child, or (None, why it failed)"""
+    out = subprocess.run([python or sys.executable, __file__, '--child', mode, name],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         universal_newlines=True)
+    if out.returncode:
+        return None, (out.stderr.strip().splitlines() or ['?'])[-1][-80:]
+    return eval(out.stdout.strip().splitlines()[-1])
+
+
+def pypy_main(names, pypy):
+    """main's table with PyPy's columns: PyPy runs the plain child"""
+    print(pyperf37.pypy_header(14))
+    totals = {'plain': 0.0, 'LeJIT': 0.0, 'PyPy': 0.0}
+    plain_with = {'LeJIT': 0.0, 'PyPy': 0.0}
+    ratios = {'LeJIT': [], 'PyPy': []}
+    for name in names:
+        plain = run_child('plain', name)
+        if plain[0] is None:
+            print('%-14s CPython failed: %s' % (name, plain[1]))
+            continue
+        tp, rp, _ = plain
+        row, notes = '%-14s %8.3fs' % (name, tp), []
+        for mode, python, who in (('lejit', None, 'LeJIT'), ('plain', pypy, 'PyPy')):
+            res = run_child(mode, name, python)
+            t, problem = res[0], None
+            if t is None:
+                problem = ('failed', res[1])
+            elif res[1] != rp:
+                problem = ('differ', '%s vs %s' % (rp, res[1]))
+            elif res[2] not in ('', 'compiled'):
+                notes.append(res[2])
+            text, note, ratio = pyperf37.cells(tp, t, problem, who, 1)
+            row += text
+            if note:
+                notes.append(note)
+            if ratio:
+                ratios[who].append(ratio)
+                totals[who] += t
+                plain_with[who] += tp
+        print(row + ('  ' + '; '.join(notes) if notes else ''))
+    if not ratios['LeJIT'] and not ratios['PyPy']:
+        print('(no benchmark matches)')
+        return
+    row = '%-14s %9s' % ('total', '')
+    for who in ('LeJIT', 'PyPy'):
+        row += (' %8.3fs %7.1fx' % (totals[who], plain_with[who] / totals[who])
+                if totals[who] else ' %9s %8s' % ('-', '-'))
+    print(row + '  (CPython: %.3fs with LeJIT, %.3fs with PyPy)'
+          % (plain_with['LeJIT'], plain_with['PyPy']))
+    print(pyperf37.pypy_geomean(14, ratios['LeJIT'], ratios['PyPy'], 1, 'benchmarks'))
 
 
 if __name__ == '__main__':

@@ -30,7 +30,8 @@ long run.
   Python that can't compile it, lacks a module or attribute it needs, can't
   install its packages, or fails it under plain CPython. Third-party packages
   are installed by pip, pinned as pyperformance pins them, into
-  `build/pydeps/<version>/<script>/` on first use. The `hg_*` benchmarks
+  `build/pydeps/<version>/<script>/` on first use (PyPy's under
+  `build/pydeps/pypy<version>-<PyPy version>/`). The `hg_*` benchmarks
   (lejit-perf's own, not pyperformance's) run Mercurial 7.2.4 in-process
   with its pure Python modules only (none of its C or Rust extensions), on
   Mercurial's own repository at the 7.2.4 release, which
@@ -49,7 +50,9 @@ long run.
 - `tools/showcases.py`: the showcases, LeJIT against CPython, one run each.
 - `tools/benchmarks.sh`: installs LeJIT, times the small kernels,
   pyperformance's core set, the extended set (`tools/pyperfext.py time`)
-  and the showcases, and keeps the tables in `build/bench/`.
+  and the showcases, and keeps the tables in `build/bench/`. `--pypy`
+  adds PyPy's time and speed-up over CPython to each table: PyPy runs the
+  plain children, timed as CPython is.
 - `tools/setup.sh`, `tools/lejitenv.py`: the Pythons and venvs, and the
   LeJIT install every tool does.
 - **CPython's own JIT:** `--cpython-jit PATH` in place of `--python` and
