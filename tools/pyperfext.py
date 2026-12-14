@@ -6,11 +6,13 @@ counts the core set (the 23 in tools/pyperformance/), by its functions.
     python3 tools/pyperfext.py cold|warm [--set extended|all] [-k NAME]
                                [-b BENCH | --each] [-n 20] [-r 1] [--plain]
                                [--python V] [--lejit REF]
-    python3 tools/pyperfext.py time [-k NAME] [--python V] [--lejit REF]
+    python3 tools/pyperfext.py time [-k NAME] [--python V] [--lejit REF] [--pypy PATH]
 
 time prints times, not counts: each bench timed as tools/pyperf37.py times
 the core set (loops calibrated on CPython, one warm-up, best of five, a
 fresh process per mode), against plain CPython, with their geometric mean.
+--pypy adds PyPy's columns: PyPy runs the plain child with CPython's loop
+counts, its packages installed with its own pip.
 
 --set all runs tools/instrcount.py's rows and total for the core set first,
 as it prints them, then the extended rows and "total extended". The other
@@ -21,7 +23,7 @@ it fails under plain CPython. One that fails under the mode counted gets a
 row saying how, and the rest go on.
 
 Third-party packages are installed with pip, pinned as pyperformance pins
-them, one directory per script and CPython version under build/pydeps/, put
+them, one directory per script and Python version under build/pydeps/, put
 on sys.path only for that benchmark; a directory is made again when its pins
 change. A script with data to make (PREPARE in benchmarks.py) has its
 preparing script run first, plain, in this Python with its packages; a
@@ -79,11 +81,19 @@ def stem(b):
     return os.path.basename(b.script)[3:-3]
 
 
+def python_name():
+    """this Python's directory under build/pydeps/: its version, and for
+    PyPy its own version too"""
+    if hasattr(sys, 'pypy_version_info'):
+        return 'pypy%s-%d.%d.%d' % ((platform.python_version(),) + sys.pypy_version_info[:3])
+    return platform.python_version()
+
+
 def deps_dir(b):
-    """where b's packages are for this CPython, or None if it has none"""
+    """where b's packages are for this Python, or None if it has none"""
     if stem(b) not in manifest()['REQUIREMENTS']:
         return None
-    return os.path.join(PYDEPS, platform.python_version(), stem(b))
+    return os.path.join(PYDEPS, python_name(), stem(b))
 
 
 def install_deps(benches):
@@ -92,7 +102,7 @@ def install_deps(benches):
     named by missing) until the pins change"""
     reqs = manifest()['REQUIREMENTS']
     for s in sorted({stem(b) for b in benches if b.extended and stem(b) in reqs}):
-        d = os.path.join(PYDEPS, platform.python_version(), s)
+        d = os.path.join(PYDEPS, python_name(), s)
         want = ' '.join(reqs[s])
         marker = os.path.join(d, '.pins')
         if os.path.exists(marker) and open(marker).readline().strip() == want:
@@ -119,7 +129,7 @@ def prepare(benches):
     scripts = manifest().get('PREPARE', {})
     failed = {}
     for s in sorted({stem(b) for b in benches if b.extended and stem(b) in scripts}):
-        d = os.path.join(PYDEPS, platform.python_version(), s)
+        d = os.path.join(PYDEPS, python_name(), s)
         if len(open(os.path.join(d, '.pins')).read().splitlines()) > 1:
             continue                   # missing says why
         p = subprocess.run([sys.executable, os.path.join(EXTENDED_DIR, scripts[s])],
@@ -295,10 +305,10 @@ def child_time(mode, name, loops):
     print('RESULT ' + repr(out))
 
 
-def run_time(mode, b, loops):
+def run_time(mode, b, loops, python=None):
     """child_time's answer: ('ok', results), ('skipped', why) or ('failed', why)"""
     try:
-        p = subprocess.run([sys.executable, os.path.abspath(__file__), '--time', mode, b.name,
+        p = subprocess.run([python or sys.executable, os.path.abspath(__file__), '--time', mode, b.name,
                             repr(loops)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            universal_newlines=True, timeout=900, preexec_fn=instrcount.limit,
                            env=dict(os.environ, PYTHONHASHSEED='0'))
@@ -313,10 +323,16 @@ def run_time(mode, b, loops):
 
 
 def time_main(argv):
+    pypy = pyperf37.take_pypy(argv)
     keys = [argv[i + 1] for i, a in enumerate(argv) if a == '-k']
     chosen = [b for b in extended() if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
     unprepared = prepare(chosen)
+    if pypy:
+        # its packages with its own pip; the data prepare made is shared
+        subprocess.run([pypy, os.path.abspath(__file__), '--install-deps']
+                       + [b.name for b in chosen], check=True)
+        return pypy_time(chosen, unprepared, pypy)
     print('%-34s %9s %9s %8s' % ('', 'CPython', 'LeJIT', 'speed-up'), flush=True)
     ratios = []
     for b in chosen:
@@ -344,6 +360,46 @@ def time_main(argv):
             g *= r
         print('%-34s %28.2fx  (%d benchmarks)' % ('geometric mean', g ** (1 / len(ratios)),
                                                    len(ratios)))
+
+
+def pypy_time(chosen, unprepared, pypy):
+    """time_main's table with PyPy's columns: PyPy runs the plain child
+    with CPython's loop counts"""
+    print(pyperf37.pypy_header(34), flush=True)
+    jit_ratios, pypy_ratios = [], []
+    for b in chosen:
+        if stem(b) in unprepared:
+            print('%-34s skipped: %s' % (b.name, unprepared[stem(b)]), flush=True)
+            continue
+        how, plain = run_time('plain', b, {})
+        if how != 'ok':
+            why = 'skipped' if how == 'skipped' else 'skipped: fails under plain CPython'
+            print('%-34s %s: %s' % (b.name, why, plain), flush=True)
+            continue
+        loops = {k: v[0] for k, v in plain.items()}
+        jit = run_time('lejit', b, loops)
+        pypy_res = run_time('plain', b, loops, pypy)
+        for name, (n, tp) in sorted(plain.items()):
+            row = '%-34s %8.3fs' % (name if len(plain) > 1 else b.name, tp)
+            notes = []
+            for (how, res), who, ratios in ((jit, 'LeJIT', jit_ratios),
+                                            (pypy_res, 'PyPy', pypy_ratios)):
+                t, problem = None, None
+                if how != 'ok':
+                    problem = (how, res)
+                elif name not in res:
+                    problem = ('skipped', 'its benches are %s' % ', '.join(sorted(res)))
+                else:
+                    t = res[name][1]
+                text, note, ratio = pyperf37.cells(tp, t, problem, who, 2)
+                row += text
+                if note:
+                    notes.append(note)
+                if ratio:
+                    ratios.append(ratio)
+            print(row + ' %6d' % n + ('  ' + '; '.join(notes) if notes else ''), flush=True)
+    if jit_ratios or pypy_ratios:
+        print(pyperf37.pypy_geomean(34, jit_ratios, pypy_ratios, 2, 'benchmarks'))
 
 
 def main(argv):
@@ -395,6 +451,8 @@ if __name__ == '__main__':
         child_bench(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
     elif sys.argv[1:2] == ['--names']:
         child_names(sys.argv[2])
+    elif sys.argv[1:2] == ['--install-deps']:
+        install_deps([find(name) for name in sys.argv[2:]])
     elif sys.argv[1:2] == ['--time']:
         child_time(sys.argv[2], sys.argv[3], eval(sys.argv[4]))
     elif sys.argv[1:2] == ['time']:
