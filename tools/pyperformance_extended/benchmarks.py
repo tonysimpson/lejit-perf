@@ -117,7 +117,7 @@ REQUIREMENTS = {
     'docutils': ['docutils==0.18.1'],
     'dulwich_log': ['certifi==2021.5.30', 'dulwich==0.20.23', 'urllib3==1.26.5'],
     'genshi': ['genshi==0.7.7', 'six==1.16.0'],
-    'hg': ['--no-binary=mercurial', 'mercurial==7.2.4'],
+    'hg': ['--no-binary=mercurial', 'mercurial==7.2.5'],
     'html5lib': ['html5lib==1.1', 'six==1.16.0', 'webencodings==0.5.1'],
     'mako': ['mako==1.1.4', 'markupsafe==2.0.1'],
     'networkx': ['networkx==3.4.2'],
