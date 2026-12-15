@@ -7,12 +7,14 @@ counts the core set (the 23 in tools/pyperformance/), by its functions.
                                [-b BENCH | --each] [-n 20] [-r 1] [--plain]
                                [--python V] [--lejit REF]
     python3 tools/pyperfext.py time [-k NAME] [--python V] [--lejit REF] [--pypy PATH]
+                                    [--cpython-jit PATH [--cpython-plain PATH]]
 
 time prints times, not counts: each bench timed as tools/pyperf37.py times
 the core set (loops calibrated on CPython, one warm-up, best of five, a
 fresh process per mode), against plain CPython, with their geometric mean.
 --pypy adds PyPy's columns: PyPy runs the plain child with CPython's loop
-counts, its packages installed with its own pip.
+counts, its packages installed with its own pip; --cpython-jit adds
+CPython's JIT's and its plain build's the same way (pyperf37.take_columns).
 
 --set all runs tools/instrcount.py's rows and total for the core set first,
 as it prints them, then the extended rows and "total extended". The other
@@ -305,13 +307,14 @@ def child_time(mode, name, loops):
     print('RESULT ' + repr(out))
 
 
-def run_time(mode, b, loops, python=None):
-    """child_time's answer: ('ok', results), ('skipped', why) or ('failed', why)"""
+def run_time(mode, b, loops, python=None, env=None):
+    """child_time's answer: ('ok', results), ('skipped', why) or ('failed', why);
+    env is added to the environment"""
     try:
         p = subprocess.run([python or sys.executable, os.path.abspath(__file__), '--time', mode, b.name,
                             repr(loops)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            universal_newlines=True, timeout=900, preexec_fn=instrcount.limit,
-                           env=dict(os.environ, PYTHONHASHSEED='0'))
+                           env=dict(os.environ, PYTHONHASHSEED='0', **(env or {})))
     except subprocess.TimeoutExpired:
         return 'failed', 'timed out'
     for line in reversed(p.stdout.splitlines()):
@@ -323,16 +326,19 @@ def run_time(mode, b, loops, python=None):
 
 
 def time_main(argv):
-    pypy = pyperf37.take_pypy(argv)
+    columns = pyperf37.take_columns(argv)
     keys = [argv[i + 1] for i, a in enumerate(argv) if a == '-k']
     chosen = [b for b in extended() if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
     unprepared = prepare(chosen)
-    if pypy:
-        # its packages with its own pip; the data prepare made is shared
-        subprocess.run([pypy, os.path.abspath(__file__), '--install-deps']
-                       + [b.name for b in chosen], check=True)
-        return pypy_time(chosen, unprepared, pypy)
+    if columns:
+        # each other Python's packages with its own pip; the data prepare
+        # made is shared
+        for c in columns:
+            if c.python:
+                subprocess.run([c.python, os.path.abspath(__file__), '--install-deps']
+                               + [b.name for b in chosen], check=True, env=c.environ())
+        return columns_time(chosen, unprepared, columns)
     print('%-34s %9s %9s %8s' % ('', 'CPython', 'LeJIT', 'speed-up'), flush=True)
     ratios = []
     for b in chosen:
@@ -362,11 +368,11 @@ def time_main(argv):
                                                    len(ratios)))
 
 
-def pypy_time(chosen, unprepared, pypy):
-    """time_main's table with PyPy's columns: PyPy runs the plain child
-    with CPython's loop counts"""
-    print(pyperf37.pypy_header(34), flush=True)
-    jit_ratios, pypy_ratios = [], []
+def columns_time(chosen, unprepared, columns):
+    """time_main's table with more columns (pyperf37.take_columns): each
+    runs its child with CPython's loop counts"""
+    table = pyperf37.Table(34, columns, 2)
+    print(table.header(), flush=True)
     for b in chosen:
         if stem(b) in unprepared:
             print('%-34s skipped: %s' % (b.name, unprepared[stem(b)]), flush=True)
@@ -377,29 +383,19 @@ def pypy_time(chosen, unprepared, pypy):
             print('%-34s %s: %s' % (b.name, why, plain), flush=True)
             continue
         loops = {k: v[0] for k, v in plain.items()}
-        jit = run_time('lejit', b, loops)
-        pypy_res = run_time('plain', b, loops, pypy)
+        runs = {c.name: run_time(c.mode, b, loops, c.python, c.env) for c in columns}
         for name, (n, tp) in sorted(plain.items()):
-            row = '%-34s %8.3fs' % (name if len(plain) > 1 else b.name, tp)
-            notes = []
-            for (how, res), who, ratios in ((jit, 'LeJIT', jit_ratios),
-                                            (pypy_res, 'PyPy', pypy_ratios)):
-                t, problem = None, None
+            got = {}
+            for c in columns:
+                how, res = runs[c.name]
                 if how != 'ok':
-                    problem = (how, res)
+                    got[c.name] = None, (how, res)
                 elif name not in res:
-                    problem = ('skipped', 'its benches are %s' % ', '.join(sorted(res)))
+                    got[c.name] = None, ('skipped', 'its benches are %s' % ', '.join(sorted(res)))
                 else:
-                    t = res[name][1]
-                text, note, ratio = pyperf37.cells(tp, t, problem, who, 2)
-                row += text
-                if note:
-                    notes.append(note)
-                if ratio:
-                    ratios.append(ratio)
-            print(row + ' %6d' % n + ('  ' + '; '.join(notes) if notes else ''), flush=True)
-    if jit_ratios or pypy_ratios:
-        print(pyperf37.pypy_geomean(34, jit_ratios, pypy_ratios, 2, 'benchmarks'))
+                    got[c.name] = res[name][1], None
+            print(table.row(name if len(plain) > 1 else b.name, tp, got, ' %6d' % n), flush=True)
+    print(table.geomean('benchmarks'))
 
 
 def main(argv):
@@ -457,7 +453,7 @@ if __name__ == '__main__':
         child_time(sys.argv[2], sys.argv[3], eval(sys.argv[4]))
     elif sys.argv[1:2] == ['time']:
         import lejitenv
-        lejitenv.prepare(sys.argv)
+        lejitenv.prepare(sys.argv, cpython_jit=False)
         time_main(sys.argv[1:])
     elif sys.argv[1:2] in (['cold'], ['warm']):
         import lejitenv

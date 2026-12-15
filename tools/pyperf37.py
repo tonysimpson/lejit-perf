@@ -12,6 +12,8 @@ mode runs one warm-up and the best of five, in a fresh process.
     python3 tools/pyperf37.py --python 3.7 --lejit ~/work/lejit-worktrees/x
     python3 tools/pyperf37.py --pypy PATH           # PyPy's columns too: it
                                                     # runs the plain child
+    python3 tools/pyperf37.py --cpython-jit PATH    # CPython's JIT's columns
+                                                    # too (take_columns)
 
 --python and --lejit pick the Python and the LeJIT, which is installed into
 that Python's venv first (tools/lejitenv.py: default 3.10 and main).
@@ -29,28 +31,69 @@ BMDIR = os.path.join(ROOT, 'tools', 'pyperformance')
 TARGET = 0.2
 
 
-def take_pypy(argv):
-    """the PyPy given by --pypy PATH, taken out of argv, or None"""
-    if '--pypy' not in argv:
+class Column:
+    """a column of a timing table beside plain CPython's: LeJIT (mode
+    'lejit', in this Python) or another Python running the plain child with
+    env; its speed-up is over plain CPython, and over each column named in
+    against too"""
+
+    def __init__(self, name, mode='plain', python=None, env=None, against=()):
+        self.name, self.mode, self.python = name, mode, python
+        self.env, self.against = env or {}, tuple(against)
+        self.ratios = {b: [] for b in ('CPython',) + self.against}
+        self.totals = {b: [0.0, 0.0] for b in self.ratios}   # base's time, this one's
+        self.version = python_version(python, self.env)
+
+    def environ(self):
+        return dict(os.environ, **self.env)
+
+
+def python_version(python=None, env=None):
+    """the version of python (this one if None), PyPy's own as well"""
+    return subprocess.run(
+        [python or sys.executable, '-c', 'import platform, sys\n'
+         'v = platform.python_version()\n'
+         'p = getattr(sys, "pypy_version_info", None)\n'
+         'print("PyPy %d.%d.%d/%s" % (p[:3] + (v[:v.rindex(".")],)) if p else v)'],
+        stdout=subprocess.PIPE, universal_newlines=True, check=True,
+        env=dict(os.environ, **(env or {}))).stdout.strip()
+
+
+def take_columns(argv):
+    """the columns of a timing table, taken out of argv: LeJIT's, then
+    PyPy's for --pypy PATH, then for --cpython-jit PATH plain CPython of
+    that build (--cpython-plain PATH, else the plain build beside it that
+    tools/build_cpython_jit.sh makes) and its JIT, set against it; None
+    when neither is given (the tool's own short table)"""
+    import lejitenv
+    pypy, jit = lejitenv.take(argv, '--pypy'), lejitenv.take(argv, '--cpython-jit')
+    plain = lejitenv.take(argv, '--cpython-plain')
+    if not pypy and not jit:
         return None
-    i = argv.index('--pypy')
-    path = argv[i + 1]
-    del argv[i:i + 2]
-    return path
+    cols = [Column('LeJIT', 'lejit')]
+    if pypy:
+        cols.append(Column('PyPy', python=pypy))
+    if jit:
+        jit = os.path.abspath(jit)
+        if plain is None:
+            prefix, rest = jit.split(os.sep + 'bin' + os.sep, 1)
+            plain = os.path.join(os.path.dirname(prefix), 'plain', 'bin', rest)
+            if os.path.basename(prefix) != 'jit' or not os.path.exists(plain):
+                raise SystemExit('--cpython-jit %s: no plain build beside it; '
+                                 'give one with --cpython-plain PATH' % jit)
+        on = {'PYTHON_JIT': '1'}
+        if subprocess.run([jit, '-c', 'import sys; print(sys._jit.is_enabled())'],
+                          stdout=subprocess.PIPE, universal_newlines=True,
+                          env=dict(os.environ, **on)).stdout.strip() != 'True':
+            raise SystemExit('%s has no JIT that PYTHON_JIT=1 turns on' % jit)
+        cols.append(Column('CPython plain', python=os.path.abspath(plain)))
+        cols.append(Column('CPython JIT', python=jit, env=on, against=('CPython plain',)))
+    return cols
 
 
-def cells(tp, t, problem, who, prec):
-    """a time column and a speed-up column against CPython's time tp, a
-    note on what went wrong for who, and the speed-up when it counts; t is
-    a time or None, problem None or (what, why): what is failed, skipped or
-    differ"""
-    if problem is None:
-        return ' %8.3fs %7.*fx' % (t, prec, tp / t), '', tp / t
-    what, why = problem
-    tcol = '%8.3fs' % t if t is not None else '%9s' % what
-    word = 'results differ' if what == 'differ' else what
-    return ' %s %8s' % (tcol, 'differs' if what == 'differ' else ''), \
-        '%s %s: %s' % (who, word, why) if why else '%s %s' % (who, word), None
+def short(version):
+    """X.Y of a version"""
+    return '.'.join(version.split('.')[:2])
 
 
 def geomean(ratios):
@@ -60,16 +103,83 @@ def geomean(ratios):
     return g ** (1 / len(ratios))
 
 
-def pypy_header(width):
-    return '%-*s %9s %9s %8s %9s %8s' % (width, '', 'CPython', 'LeJIT', 'speed-up',
-                                          'PyPy', 'speed-up')
+class Table:
+    """a timing table: plain CPython's time, then each column's time and
+    speed-ups. A column's speed-up over another column counts only when
+    both ran; its notes say why one didn't"""
 
+    def __init__(self, width, columns, prec):
+        self.width, self.columns, self.prec = width, columns, prec
 
-def pypy_geomean(width, jit, pypy, prec, what):
-    """the geometric mean row of a table with PyPy's columns"""
-    col = lambda rs: '%7.*fx' % (prec, geomean(rs)) if rs else '%8s' % '-'
-    return '%-*s %9s %9s %s %9s %s  (%d %s with LeJIT, %d with PyPy)' % (
-        width, 'geometric mean', '', '', col(jit), '', col(pypy), len(jit), what, len(pypy))
+    def cols(self, c):
+        """the speed-up columns of c: over plain CPython, then its against"""
+        return ('CPython',) + c.against
+
+    def header(self):
+        me = python_version()
+        names, versions, what = '%-*s %9s' % (self.width, '', 'CPython'), \
+            '%-*s %9s' % (self.width, '', me), '%-*s %9s' % (self.width, '', 'time')
+        for c in self.columns:
+            n = len(self.cols(c))
+            span = 10 + 9 * n
+            names += ' %*s' % (span - 1, c.name)
+            versions += ' %*s' % (span - 1, c.version if c.mode == 'plain' else 'on ' + me)
+            what += ' %9s' % 'time' + ''.join(
+                ' %8s' % ('speed-up' if b == 'CPython' and len(self.cols(c)) == 1 else
+                          'vs ' + short(me) if b == 'CPython' else
+                          'vs ' + short(self.find(b).version))
+                for b in self.cols(c))
+        return '\n'.join((names, versions, what))
+
+    def find(self, name):
+        return next(c for c in self.columns if c.name == name)
+
+    def row(self, name, tp, got, tail=''):
+        """the row for plain CPython's time tp; got maps each column's name
+        to (time or None, problem or None), problem being (what, why): what
+        is failed, skipped or differ"""
+        row, notes = '%-*s %8.3fs' % (self.width, name, tp), []
+        for c in self.columns:
+            t, problem = got[c.name]
+            if problem is not None:
+                what, why = problem
+                word = 'results differ' if what == 'differ' else what
+                notes.append('%s %s: %s' % (c.name, word, why) if why else '%s %s' % (c.name, word))
+                row += ' %8.3fs' % t if t is not None else ' %9s' % what
+                row += ''.join(' %8s' % ('differs' if what == 'differ' else '')
+                               for _ in self.cols(c))
+                continue
+            row += ' %8.3fs' % t
+            for b in self.cols(c):
+                bt = tp if b == 'CPython' else got[b][0] if got[b][1] is None else None
+                if bt is None:
+                    row += ' %8s' % '-'
+                    continue
+                row += ' %7.*fx' % (self.prec, bt / t)
+                c.ratios[b].append(bt / t)
+                c.totals[b][0] += bt
+                c.totals[b][1] += t
+        return row + tail + ('  ' + '; '.join(notes) if notes else '')
+
+    def total(self):
+        """the row of total times and speed-ups over the benchmarks each
+        pair ran"""
+        row = '%-*s %9s' % (self.width, 'total', '')
+        for c in self.columns:
+            row += ' %8.3fs' % c.totals['CPython'][1] if c.totals['CPython'][1] else ' %9s' % '-'
+            row += ''.join(' %7.*fx' % (self.prec, c.totals[b][0] / c.totals[b][1])
+                           if c.totals[b][1] else ' %8s' % '-' for b in self.cols(c))
+        return row
+
+    def geomean(self, what):
+        row, counts = '%-*s %9s' % (self.width, 'geometric mean', ''), []
+        for c in self.columns:
+            row += ' %9s' % ''
+            for b in self.cols(c):
+                rs = c.ratios[b]
+                row += ' %7.*fx' % (self.prec, geomean(rs)) if rs else ' %8s' % '-'
+            counts.append('%d %s' % (len(c.ratios['CPython']), c.name))
+        return row + '  (%s: %s)' % (what, ', '.join(counts))
 
 
 def lejit_dir(argv=None):
@@ -193,9 +303,9 @@ def child(mode, script, loops):
     print('RESULT ' + repr(out))
 
 
-def run_child(mode, script, loops, python=None):
+def run_child(mode, script, loops, python=None, env=None):
     p = subprocess.run([python or sys.executable, __file__, '--child', mode, script,
-                        repr(loops)], stdout=subprocess.PIPE,
+                        repr(loops)], stdout=subprocess.PIPE, env=env,
                        stderr=subprocess.PIPE, universal_newlines=True)
     lines = [l for l in p.stdout.splitlines() if l.startswith('RESULT ')]
     if p.returncode or not lines:
@@ -205,14 +315,14 @@ def run_child(mode, script, loops, python=None):
 
 def main():
     import lejitenv
-    lejitenv.prepare(sys.argv)
-    pypy = take_pypy(sys.argv)
+    lejitenv.prepare(sys.argv, cpython_jit=False)
+    columns = take_columns(sys.argv)
     scripts = sorted(glob.glob(os.path.join(BMDIR, 'bm_*.py')))
     if '-k' in sys.argv:
         k = sys.argv[sys.argv.index('-k') + 1]
         scripts = [s for s in scripts if k in os.path.basename(s)]
-    if pypy:
-        return pypy_main(scripts, pypy)
+    if columns:
+        return columns_main(scripts, columns)
     print('%-26s %9s %9s %8s' % ('', 'CPython', 'LeJIT', 'speed-up'))
     ratios = []
     for s in scripts:
@@ -238,41 +348,33 @@ def main():
         print('%-26s %28.2fx  (%d benchmarks)' % ('geometric mean', g ** (1 / len(ratios)), len(ratios)))
 
 
-def pypy_main(scripts, pypy):
-    """main's table with PyPy's columns: PyPy runs the plain child with
-    CPython's loop counts"""
-    print(pypy_header(26))
-    jit_ratios, pypy_ratios = [], []
+def columns_main(scripts, columns):
+    """main's table with more columns (take_columns): each runs its child
+    with CPython's loop counts"""
+    table = Table(26, columns, 2)
+    print(table.header(), flush=True)
     for s in scripts:
         plain, err = run_child('plain', s, {})
         if plain is None:
-            print('%-26s CPython failed: %s' % (os.path.basename(s), err))
+            print('%-26s CPython failed: %s' % (os.path.basename(s), err), flush=True)
             continue
         loops = {k: v[0] for k, v in plain.items()}
-        jit_res, jit_err = run_child('lejit', s, loops)
-        pypy_res, pypy_err = run_child('plain', s, loops, pypy)
+        runs = {c.name: run_child(c.mode, s, loops, c.python, c.environ()) for c in columns}
         for name, (n, tp) in sorted(plain.items()):
-            row, notes = '%-26s %8.3fs' % (name, tp), []
-            for res, err, who, ratios in ((jit_res, jit_err, 'LeJIT', jit_ratios),
-                                          (pypy_res, pypy_err, 'PyPy', pypy_ratios)):
-                t, problem = None, None
+            got = {}
+            for c in columns:
+                res, err = runs[c.name]
                 if res is None:
-                    problem = ('failed', err[:60])
+                    got[c.name] = None, ('failed', err[:60])
                 elif name not in res:
-                    problem = ('skipped', 'its benches are %s' % ', '.join(sorted(res)))
+                    got[c.name] = None, ('skipped', 'its benches are %s' % ', '.join(sorted(res)))
                 elif res[name][0] != n:
-                    problem = ('failed', 'loop counts differ: %d, %d' % (n, res[name][0]))
+                    got[c.name] = None, ('failed', 'loop counts differ: %d, %d'
+                                         % (n, res[name][0]))
                 else:
-                    t = res[name][1]
-                text, note, ratio = cells(tp, t, problem, who, 2)
-                row += text
-                if note:
-                    notes.append(note)
-                if ratio:
-                    ratios.append(ratio)
-            print(row + ' %6d' % n + ('  ' + '; '.join(notes) if notes else ''))
-    if jit_ratios or pypy_ratios:
-        print(pypy_geomean(26, jit_ratios, pypy_ratios, 2, 'benchmarks'))
+                    got[c.name] = res[name][1], None
+            print(table.row(name, tp, got, ' %6d' % n), flush=True)
+    print(table.geomean('benchmarks'))
 
 
 if __name__ == '__main__':
