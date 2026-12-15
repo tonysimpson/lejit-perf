@@ -169,12 +169,13 @@ def ours():
     return os.path.dirname(os.path.realpath(sys.prefix)) == os.path.realpath(VENVS)
 
 
-def prepare(argv):
+def prepare(argv, cpython_jit=True):
     """take --python and --lejit out of argv; unless this already runs in a
     venv here with neither given, install LeJIT into the venv for --python
-    and run this tool again in it; or, for --cpython-jit, run it again in
-    that one's venv, plain"""
-    jit = take(argv, '--cpython-jit')
+    and run this tool again in it; or, for --cpython-jit when cpython_jit
+    is true, run it again in that one's venv, plain (a timing table leaves
+    --cpython-jit in argv for its columns)"""
+    jit = take(argv, '--cpython-jit') if cpython_jit else None
     if jit:
         py = jit_python(jit)
         sys.stdout.flush()

@@ -10,6 +10,9 @@
 #   tools/benchmarks.sh --lejit ~/work/lejit-worktrees/x   # a checkout
 #   tools/benchmarks.sh --pypy         # PyPy's columns too: pyenv's newest pypy3.*
 #   tools/benchmarks.sh --pypy ~/pypy/bin/pypy3            # or that PyPy
+#   tools/benchmarks.sh --cpython-jit  # CPython's JIT's columns too: the newest
+#                                      # tools/build_cpython_jit.sh build
+#   tools/benchmarks.sh --cpython-jit build/cpython/<commit>/jit/bin/python3.16
 #
 # Suites: bench     tools/bench.py           small kernels, LeJIT against CPython
 #         pyperf    tools/pyperf37.py        pyperformance, LeJIT against CPython
@@ -21,7 +24,12 @@
 # every table, and its geometric mean over the benchmarks it ran: PyPy runs
 # the same plain code CPython runs, timed the same way (ext with PyPy's own
 # packages under build/pydeps/). A benchmark PyPy can't run says why in its
-# row. Take a heavy-job slot first.
+# row. --cpython-jit adds two columns the same way, both of one CPython
+# commit built as pyenv builds CPython (tools/build_cpython_jit.sh): plain,
+# and with its JIT on (PYTHON_JIT=1), each with its time and speed-up over
+# CPython of --python, and the JIT's over its plain build too; LeJIT stays on
+# --python. Each column's header says which Python it ran on. Take a
+# heavy-job slot first.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -30,6 +38,7 @@ filter=()
 python=3.10
 lejit=${LEJIT:-main}
 pypy=
+cpython_jit=
 while [ $# -gt 0 ]; do
     case "$1" in
         bench|pyperf|ext|showcase) suites+=("$1") ;;
@@ -41,14 +50,19 @@ while [ $# -gt 0 ]; do
                 else
                     pypy=newest
                 fi ;;
-        -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --cpython-jit) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase)$ ]]; then
+                    cpython_jit=$2; shift
+                else
+                    cpython_jit=newest
+                fi ;;
+        -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1 (try --help)"; exit 2 ;;
     esac
     shift
 done
 [ ${#suites[@]} -eq 0 ] && suites=(bench pyperf ext showcase)
 
-pypy_args=()
+extra_args=()
 if [ "$pypy" = newest ]; then
     pypy=$(ls -d "$(pyenv root 2>/dev/null || echo ~/.pyenv)"/versions/pypy3.* 2>/dev/null | sort -V | tail -n 1)
     [ -n "$pypy" ] || { echo "--pypy: no pypy3.* installed in pyenv"; exit 2; }
@@ -57,7 +71,18 @@ fi
 if [ -n "$pypy" ]; then
     pypy=$(command -v "$pypy") && [ -x "$pypy" ] || { echo "--pypy: no PyPy at $pypy"; exit 2; }
     pypy=$(realpath -s "$pypy")
-    pypy_args=(--pypy "$pypy")
+    extra_args=(--pypy "$pypy")
+fi
+
+if [ "$cpython_jit" = newest ]; then
+    cpython_jit=$(ls -td "$here"/build/cpython/*/jit/bin 2>/dev/null | head -n 1)
+    [ -n "$cpython_jit" ] || { echo "--cpython-jit: no build; make one with tools/build_cpython_jit.sh"; exit 2; }
+    cpython_jit=$(ls "$cpython_jit"/python3.* | grep -E 'python3\.[0-9]+$' | head -n 1)
+fi
+if [ -n "$cpython_jit" ]; then
+    [ -x "$cpython_jit" ] || { echo "--cpython-jit: no Python at $cpython_jit"; exit 2; }
+    cpython_jit=$(realpath -s "$cpython_jit")
+    extra_args+=(--cpython-jit "$cpython_jit")
 fi
 
 py=$(python3 "$here/tools/lejitenv.py" install --python "$python" --lejit "$lejit")
@@ -69,17 +94,22 @@ out=$here/build/bench/$(date +%Y-%m-%d-%H%M)-$("$py" -c 'import platform; print(
     echo "release build, $("$py" --version 2>&1), $(nproc) CPUs"
     [ -n "$pypy" ] && echo "PyPy: $pypy, $("$pypy" -c 'import platform, sys
 print("PyPy %d.%d.%d (Python %s)" % (sys.pypy_version_info[:3] + (platform.python_version(),)))')"
+    if [ -n "$cpython_jit" ]; then
+        echo "CPython's JIT: $cpython_jit, $("$cpython_jit" --version 2>&1)"
+        info=$(dirname "$(dirname "$cpython_jit")")/BUILD-INFO
+        [ -f "$info" ] && sed 's/^/    /' "$info"
+    fi
     for s in "${suites[@]}"; do
         echo
         case $s in
             bench)   echo "== small kernels (tools/bench.py)"
-                     "$py" "$here/tools/bench.py" "${filter[@]}" "${pypy_args[@]}" || echo "(failed)" ;;
+                     "$py" "$here/tools/bench.py" "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
             pyperf)  echo "== pyperformance (tools/pyperf37.py)"
-                     "$py" "$here/tools/pyperf37.py" "${filter[@]}" "${pypy_args[@]}" || echo "(failed)" ;;
+                     "$py" "$here/tools/pyperf37.py" "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
             ext)     echo "== pyperformance, the rest (tools/pyperfext.py time)"
-                     "$py" "$here/tools/pyperfext.py" time "${filter[@]}" "${pypy_args[@]}" || echo "(failed)" ;;
+                     "$py" "$here/tools/pyperfext.py" time "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
             showcase) echo "== showcases (tools/showcases.py)"
-                     "$py" "$here/tools/showcases.py" "${filter[@]}" "${pypy_args[@]}" || echo "(failed)" ;;
+                     "$py" "$here/tools/showcases.py" "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
         esac
     done
 } 2>&1 | tee "$out"

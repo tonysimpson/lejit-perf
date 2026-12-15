@@ -52,7 +52,17 @@ long run.
   pyperformance's core set, the extended set (`tools/pyperfext.py time`)
   and the showcases, and keeps the tables in `build/bench/`. `--pypy`
   adds PyPy's time and speed-up over CPython to each table: PyPy runs the
-  plain children, timed as CPython is.
+  plain children, timed as CPython is. `--cpython-jit [PATH]` adds CPython's
+  own JIT the same way: two columns, one CPython commit built plain and with
+  `--enable-experimental-jit` (PATH is the JIT build's python, default the
+  newest under `build/cpython/`), each with its speed-up over CPython of
+  `--python`, and the JIT's over its plain build too; LeJIT stays on
+  `--python`. Each column's header names the Python it ran on.
+- `tools/build_cpython_jit.sh [COMMIT]`: builds a CPython commit (default
+  `~/work/cpython-src`'s `origin/main`, fetched) plain and with its JIT,
+  as pyenv builds CPython, into `build/cpython/<commit>/plain` and `jit`,
+  each with a `BUILD-INFO` saying the commit, configure arguments and LLVM
+  release (fetched into `build/llvm/` and its SHA-256 checked).
 - `tools/setup.sh`, `tools/lejitenv.py`: the Pythons and venvs, and the
   LeJIT install every tool does.
 - **CPython's own JIT:** `--cpython-jit PATH` in place of `--python` and
