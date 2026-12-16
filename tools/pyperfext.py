@@ -164,6 +164,10 @@ def missing(b):
             return "packages don't install: " + lines[1][len('failed: '):][:80]
         use_deps(b)
     for need in b.needs:
+        if need.startswith('cpython:'):
+            if hasattr(sys, 'pypy_version_info'):
+                continue
+            need = need[len('cpython:'):]
         module, _, attr = need.partition('.')
         try:
             m = importlib.import_module(module)

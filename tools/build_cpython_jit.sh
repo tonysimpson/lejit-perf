@@ -88,6 +88,12 @@ done
 
 jit=$(ls "$top"/jit/bin/python3.* | grep -E 'python3\.[0-9]+$' | head -n 1)
 plain=$(ls "$top"/plain/bin/python3.* | grep -E 'python3\.[0-9]+$' | head -n 1)
+# setuptools gives the benchmarks that still import distutils (django,
+# sympy) what LeJIT's environments give them (tools/lejitenv.py).
+for py in "$plain" "$jit"; do
+    "$py" -c 'import setuptools' 2>/dev/null ||
+        "$py" -m pip install -q --disable-pip-version-check 'setuptools>=61' wheel
+done
 on=$(env -u PYTHON_JIT "$jit" -c 'import sys; print(sys._jit.is_enabled())')
 echo "plain: $plain"
 echo "JIT:   $jit (JIT on without PYTHON_JIT: $on)"
