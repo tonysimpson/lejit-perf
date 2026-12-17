@@ -3,10 +3,11 @@
 pyperformance 1.14.0 that runs in-process, counted as tools/instrcount.py
 counts the core set (the 23 in tools/pyperformance/), by its functions.
 
-    python3 tools/pyperfext.py cold|warm [--set extended|all] [-k NAME]
+    python3 tools/pyperfext.py cold|warm [--set extended|all|heldout] [-k NAME]
                                [-b BENCH | --each] [-n 20] [-r 1] [--plain]
                                [--python V] [--lejit REF]
-    python3 tools/pyperfext.py time [-k NAME] [--python V] [--lejit REF] [--pypy PATH]
+    python3 tools/pyperfext.py time [--set extended|heldout] [-k NAME] [--python V]
+                                    [--lejit REF] [--pypy PATH]
                                     [--cpython-jit PATH [--cpython-plain PATH]]
 
 time prints times, not counts: each bench timed as tools/pyperf37.py times
@@ -17,7 +18,11 @@ counts, its packages installed with its own pip; --cpython-jit adds
 CPython's JIT's and its plain build's the same way (pyperf37.take_columns).
 
 --set all runs tools/instrcount.py's rows and total for the core set first,
-as it prints them, then the extended rows and "total extended". The other
+as it prints them, then the extended rows and "total extended". --set
+heldout runs the held-out set instead (tools/heldout/, listed in its
+benchmarks.py the same way): programs LeJIT was never tuned on, to check
+that what helps the other sets helps code it hasn't seen. It is never part
+of --set all, nor of tools/instrhistory.py's records. The other
 options are tools/instrcount.py's; -k matches benchmark names. A benchmark
 this Python can't run gets a row saying why: its script doesn't compile, a
 module or attribute in its needs is missing, its packages don't install, or
@@ -47,40 +52,53 @@ import types
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
 EXTENDED_DIR = os.path.join(TOOLS, 'pyperformance_extended')
+HELDOUT_DIR = os.path.join(TOOLS, 'heldout')
+SET_DIRS = {'extended': EXTENDED_DIR, 'heldout': HELDOUT_DIR}
 PYDEPS = os.path.join(ROOT, 'build', 'pydeps')
-SETS = ('core', 'extended', 'all')
+SETS = ('core', 'extended', 'all', 'heldout')
 sys.path.insert(0, TOOLS)
 import instrcount  # noqa: E402
 import pyperf37  # noqa: E402
 
 
 class Bench:
-    def __init__(self, name, script, options=(), needs=(), extended=False):
+    """extended: from a manifest (extended or heldout, its set), not the core set"""
+    def __init__(self, name, script, options=(), needs=(), extended=False, set='extended'):
         self.name, self.script = name, script
         self.options, self.needs, self.extended = list(options), list(needs), extended
+        self.set = set
 
 
-def manifest():
+def manifest(which='extended'):
     m = {}
-    path = os.path.join(EXTENDED_DIR, 'benchmarks.py')
+    path = os.path.join(SET_DIRS[which], 'benchmarks.py')
     exec(compile(open(path).read(), path, 'exec'), m)
     return m
 
 
-def extended():
-    return [Bench(name, os.path.join(EXTENDED_DIR, 'bm_%s.py' % script), options, needs, True)
-            for name, script, options, needs in manifest()['BENCHMARKS']]
+def extended(which='extended'):
+    """the benchmarks of a manifest's set: extended or heldout"""
+    return [Bench(name, os.path.join(SET_DIRS[which], 'bm_%s.py' % script), options, needs, True,
+                  which)
+            for name, script, options, needs in manifest(which)['BENCHMARKS']]
 
 
 def find(name):
-    for b in extended():
-        if b.name == name:
-            return b
-    raise SystemExit('no extended benchmark %s' % name)
+    for which in SET_DIRS:
+        for b in extended(which):
+            if b.name == name:
+                return b
+    raise SystemExit('no extended or held-out benchmark %s' % name)
 
 
 def stem(b):
     return os.path.basename(b.script)[3:-3]
+
+
+def deps_name(b):
+    """b's script's directory under build/pydeps/<python>/: its stem, a
+    held-out one's prefixed, so the sets never share one"""
+    return stem(b) if b.set == 'extended' else '%s-%s' % (b.set, stem(b))
 
 
 def python_name():
@@ -93,18 +111,21 @@ def python_name():
 
 def deps_dir(b):
     """where b's packages are for this Python, or None if it has none"""
-    if stem(b) not in manifest()['REQUIREMENTS']:
+    if stem(b) not in manifest(b.set)['REQUIREMENTS']:
         return None
-    return os.path.join(PYDEPS, python_name(), stem(b))
+    return os.path.join(PYDEPS, python_name(), deps_name(b))
 
 
 def install_deps(benches):
     """pip install the pinned packages of each of benches that has any and
     whose directory doesn't have them yet; a failed install is kept (and
     named by missing) until the pins change"""
-    reqs = manifest()['REQUIREMENTS']
-    for s in sorted({stem(b) for b in benches if b.extended and stem(b) in reqs}):
-        d = os.path.join(PYDEPS, python_name(), s)
+    todo = {(b.set, stem(b)): b for b in benches if b.extended}
+    for (which, s), b in sorted(todo.items()):
+        reqs = manifest(which)['REQUIREMENTS']
+        if s not in reqs:
+            continue
+        d = os.path.join(PYDEPS, python_name(), deps_name(b))
         want = ' '.join(reqs[s])
         marker = os.path.join(d, '.pins')
         if os.path.exists(marker) and open(marker).readline().strip() == want:
@@ -128,13 +149,16 @@ def prepare(benches):
     """run the PREPARE script of each of benches' scripts that has one,
     plain in this Python with the script's packages; why each script whose
     preparation failed can't run"""
-    scripts = manifest().get('PREPARE', {})
     failed = {}
-    for s in sorted({stem(b) for b in benches if b.extended and stem(b) in scripts}):
-        d = os.path.join(PYDEPS, python_name(), s)
-        if len(open(os.path.join(d, '.pins')).read().splitlines()) > 1:
+    todo = {(b.set, stem(b)): b for b in benches if b.extended}
+    for (which, s), b in sorted(todo.items()):
+        scripts = manifest(which).get('PREPARE', {})
+        if s not in scripts:
+            continue
+        d = deps_dir(b) or ''
+        if d and len(open(os.path.join(d, '.pins')).read().splitlines()) > 1:
             continue                   # missing says why
-        p = subprocess.run([sys.executable, os.path.join(EXTENDED_DIR, scripts[s])],
+        p = subprocess.run([sys.executable, os.path.join(SET_DIRS[which], scripts[s])],
                            stderr=subprocess.PIPE, universal_newlines=True,
                            preexec_fn=instrcount.limit,
                            env=dict(os.environ, PYTHONPATH=d, PYTHONHASHSEED='0'))
@@ -164,6 +188,11 @@ def missing(b):
             return "packages don't install: " + lines[1][len('failed: '):][:80]
         use_deps(b)
     for need in b.needs:
+        if need.startswith('python>='):
+            want = tuple(int(x) for x in need[len('python>='):].split('.'))
+            if sys.version_info[:len(want)] < want:
+                return 'needs Python %s or later' % need[len('python>='):]
+            continue
         if need.startswith('cpython:'):
             if hasattr(sys, 'pypy_version_info'):
                 continue
@@ -331,8 +360,11 @@ def run_time(mode, b, loops, python=None, env=None):
 
 def time_main(argv):
     columns = pyperf37.take_columns(argv)
+    which = argv[argv.index('--set') + 1] if '--set' in argv else 'extended'
+    if which not in SET_DIRS:
+        sys.exit('time --set takes extended or heldout')
     keys = [argv[i + 1] for i, a in enumerate(argv) if a == '-k']
-    chosen = [b for b in extended() if not keys or any(k in b.name for k in keys)]
+    chosen = [b for b in extended(which) if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
     unprepared = prepare(chosen)
     if columns:
@@ -405,8 +437,8 @@ def columns_time(chosen, unprepared, columns):
 def main(argv):
     what = argv[0]
     which = argv[argv.index('--set') + 1] if '--set' in argv else 'extended'
-    if which not in ('extended', 'all'):
-        sys.exit('--set takes extended or all')
+    if which not in ('extended', 'all', 'heldout'):
+        sys.exit('--set takes extended, all or heldout')
     if which == 'all':
         instrcount.main([a for i, a in enumerate(argv)
                          if a != '--set' and argv[i - 1] != '--set'])
@@ -417,7 +449,8 @@ def main(argv):
     mode = 'plain' if '--plain' in argv else 'lejit'
     each = '--each' in argv
     me = os.path.abspath(__file__)
-    chosen = [b for b in extended() if not keys or any(k in b.name for k in keys)]
+    chosen = [b for b in extended('heldout' if which == 'heldout' else 'extended')
+              if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
     unprepared = prepare(chosen)
     total = 0

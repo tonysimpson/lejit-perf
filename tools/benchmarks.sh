@@ -3,7 +3,7 @@
 # and keeping a copy in build/bench/<date>-<python>.txt. Run from anywhere:
 #
 #   tools/benchmarks.sh                # every suite
-#   tools/benchmarks.sh pyperf ext     # some: bench, pyperf, ext, showcase
+#   tools/benchmarks.sh pyperf ext     # some: bench, pyperf, ext, showcase, heldout
 #   tools/benchmarks.sh -k richards    # only names containing 'richards'
 #   tools/benchmarks.sh --python 3.7   # pyenv's 3.7, or a path
 #   tools/benchmarks.sh --lejit my-branch          # a GitHub ref
@@ -18,6 +18,9 @@
 #         pyperf    tools/pyperf37.py        pyperformance, LeJIT against CPython
 #         ext       tools/pyperfext.py time  the rest of pyperformance, timed the same way
 #         showcase  tools/showcases.py       showcase/, LeJIT against CPython
+#         heldout   tools/pyperfext.py time --set heldout
+#                                            programs LeJIT was never tuned on
+#                                            (tools/heldout/), timed the same way
 #
 # --python defaults to 3.10 and --lejit to $LEJIT, else main
 # (tools/lejitenv.py). --pypy adds PyPy's time and speed-up over CPython to
@@ -41,26 +44,26 @@ pypy=
 cpython_jit=
 while [ $# -gt 0 ]; do
     case "$1" in
-        bench|pyperf|ext|showcase) suites+=("$1") ;;
+        bench|pyperf|ext|showcase|heldout) suites+=("$1") ;;
         -k) filter=(-k "$2"); shift ;;
         --python) python=$2; shift ;;
         --lejit) lejit=$2; shift ;;
-        --pypy) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase)$ ]]; then
+        --pypy) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase|heldout)$ ]]; then
                     pypy=$2; shift
                 else
                     pypy=newest
                 fi ;;
-        --cpython-jit) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase)$ ]]; then
+        --cpython-jit) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase|heldout)$ ]]; then
                     cpython_jit=$2; shift
                 else
                     cpython_jit=newest
                 fi ;;
-        -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1 (try --help)"; exit 2 ;;
     esac
     shift
 done
-[ ${#suites[@]} -eq 0 ] && suites=(bench pyperf ext showcase)
+[ ${#suites[@]} -eq 0 ] && suites=(bench pyperf ext showcase heldout)
 
 extra_args=()
 if [ "$pypy" = newest ]; then
@@ -110,6 +113,8 @@ print("PyPy %d.%d.%d (Python %s)" % (sys.pypy_version_info[:3] + (platform.pytho
                      "$py" "$here/tools/pyperfext.py" time "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
             showcase) echo "== showcases (tools/showcases.py)"
                      "$py" "$here/tools/showcases.py" "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
+            heldout) echo "== held out (tools/pyperfext.py time --set heldout)"
+                     "$py" "$here/tools/pyperfext.py" time --set heldout "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
         esac
     done
 } 2>&1 | tee "$out"

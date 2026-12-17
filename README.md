@@ -39,6 +39,19 @@ long run.
   100 MB) on first use. Mercurial 7.2.4 needs 3.9 or later, so they are
   skipped on 3.7 and 3.8. `instrcount.py`, the core
   set and the history are unchanged by it.
+- `tools/heldout/`: the held-out set, 12 benchmarks LeJIT was never tuned on,
+  to check that a change helps code it hasn't seen: byterunner (with its VM,
+  brvm, ported to pure Python) and pyelftools reading libpython3.10's ELF and
+  DWARF, Voxel Space terrain rendering with lists and with numpy, pycparser,
+  A* path finding, and a Quake-style map compiler (BSP tree and lightmaps) on
+  a generated level. Run them with `tools/pyperfext.py` and `--set heldout`
+  (warm, cold or time), or `tools/benchmarks.sh heldout`. They are never in
+  `--set all` or the history. Time them to judge a change once it's done,
+  but don't profile or count them while working on it.
+  `tools/heldout/benchmarks.py` lists them. A benchmark that has been tuned
+  against isn't held out any more; replace it. byterunner needs 3.10 or
+  later. The ELF is a copy of pyenv's 3.10.16 libpython, a local build, made
+  under `build/heldout/` on first use.
 - `tools/bench.py`: small kernels, LeJIT against CPython.
 - `tools/smoke.py`, `tools/smoke_loops.py`, `tools/smoke_budgets.txt`: the
   smoke test to run before pushing a change to the compiler: warm
