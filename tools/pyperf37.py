@@ -103,30 +103,37 @@ def geomean(ratios):
     return g ** (1 / len(ratios))
 
 
-def keep_ratio(column, ratio, base='CPython'):
+def keep_ratio(column, ratio, base='CPython', version=''):
     """add a benchmark's speed-up to the file $LEJIT_BENCH_RATIOS, if set, for
-    overall: tools/benchmarks.sh sets it for every table of a run"""
+    overall: tools/benchmarks.sh sets it for every table of a run. version is
+    the column's Python, if it isn't this one"""
     path = os.environ.get('LEJIT_BENCH_RATIOS')
     if path:
         with open(path, 'a') as f:
-            f.write('%s\t%s\t%r\n' % (column, base, ratio))
+            f.write('%s\t%s\t%s\t%r\n' % (column, version, base, ratio))
 
 
 def overall(path):
     """print the geometric mean of each column's speed-ups in path (keep_ratio),
-    every benchmark of every table counting once"""
-    ratios = {}
+    every benchmark of every table counting once: those over this Python's
+    CPython, then those over another column, each saying what it's over"""
+    me = python_version()
+    ratios, labels = {}, {'CPython': 'CPython ' + me}
     with open(path) as f:
         for line in f:
-            column, base, ratio = line.rstrip('\n').split('\t')
-            ratios.setdefault((column, base), []).append(float(ratio))
+            column, version, base, ratio = line.rstrip('\n').split('\t')
+            ratios.setdefault(base, {}).setdefault(column, []).append(float(ratio))
+            labels[column] = {'LeJIT': 'LeJIT on ' + me, 'PyPy': version,
+                              'CPython plain': 'CPython %s without its JIT' % version,
+                              'CPython JIT': 'CPython %s with its JIT' % version}[column]
     if not ratios:
         print('(no benchmark ran)')
-        return
-    print('%-30s %8s %11s' % ('geometric mean', 'speed-up', 'benchmarks'))
-    for (column, base), rs in ratios.items():
-        name = column if base == 'CPython' else '%s vs %s' % (column, base)
-        print('%-30s %7.2fx %11d' % (name, geomean(rs), len(rs)))
+    for i, (base, columns) in enumerate(ratios.items()):
+        if i:
+            print()
+        print('%-50s %8s %11s' % ('speed-up over ' + labels[base], 'geomean', 'benchmarks'))
+        for column, rs in columns.items():
+            print('%-50s %7.2fx %11d' % ('  ' + labels[column], geomean(rs), len(rs)))
 
 
 class Table:
@@ -183,7 +190,7 @@ class Table:
                     continue
                 row += ' %7.*fx' % (self.prec, bt / t)
                 c.ratios[b].append(bt / t)
-                keep_ratio(c.name, bt / t, b)
+                keep_ratio(c.name, bt / t, b, c.version)
                 c.totals[b][0] += bt
                 c.totals[b][1] += t
         return row + tail + ('  ' + '; '.join(notes) if notes else '')
