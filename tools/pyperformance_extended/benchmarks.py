@@ -2,8 +2,14 @@
 in-process, each as pyperformance runs it (its name, script and options).
 
 needs: what a Python must have for the benchmark, checked before it runs
-(tools/pyperfext.py:missing): a module, or module.attribute. A script that
+(tools/pyperfext.py:missing): a module, or module.attribute, or either
+after cpython: for a need of CPython only. A script that
 doesn't compile on a version is skipped there too.
+
+The decimal benchmarks need _decimal, CPython's C decimal (libmpdec), so a
+CPython built without it isn't timed on the pure-Python one. PyPy has no
+_decimal: it runs decimal_pi and telco on its own decimal, _pydecimal, which
+it compiles; decimal_factorial's exact 100000! is for the C library only.
 
 REQUIREMENTS: pyperformance's pins for a script's third-party packages,
 installed per CPython version into build/pydeps/ (tools/pyperfext.py); an
@@ -56,7 +62,7 @@ BENCHMARKS = [
     ('chameleon', 'chameleon', [], ['chameleon']),
     ('crypto_pyaes', 'crypto_pyaes', [], ['pyaes']),
     ('decimal_factorial', 'decimal_factorial', [], ['_decimal']),
-    ('decimal_pi', 'decimal_pi', [], ['_decimal']),
+    ('decimal_pi', 'decimal_pi', [], ['cpython:_decimal']),
     ('django_template', 'django_template', [], ['django']),
     ('docutils', 'docutils', [], ['docutils']),
     ('dulwich_log', 'dulwich_log', [], ['dulwich']),
@@ -99,7 +105,7 @@ BENCHMARKS = [
     ('sqlglot_v2_optimize', 'sqlglot_v2', ['optimize'], ['sqlglot']),
     ('sqlite_synth', 'sqlite_synth', [], ['sqlite3']),
     ('sympy', 'sympy', [], ['sympy']),
-    ('telco', 'telco', [], ['_decimal']),
+    ('telco', 'telco', [], ['cpython:_decimal']),
     ('tomli_loads', 'tomli_loads', [], ['tomli']),
     ('tornado_http', 'tornado_http', [], ['tornado']),
     ('typing_runtime_protocols', 'typing_runtime_protocols', [], ['typing.Protocol']),
@@ -117,7 +123,8 @@ REQUIREMENTS = {
     'docutils': ['docutils==0.18.1'],
     'dulwich_log': ['certifi==2021.5.30', 'dulwich==0.20.23', 'urllib3==1.26.5'],
     'genshi': ['genshi==0.7.7', 'six==1.16.0'],
-    'hg': ['--no-binary=mercurial', 'mercurial==7.2.4'],
+    'hg': ['--no-binary=mercurial', '--config-settings=--global-option=--pure',
+           'mercurial==7.2.5'],
     'html5lib': ['html5lib==1.1', 'six==1.16.0', 'webencodings==0.5.1'],
     'mako': ['mako==1.1.4', 'markupsafe==2.0.1'],
     'networkx': ['networkx==3.4.2'],

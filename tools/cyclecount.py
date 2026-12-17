@@ -2,7 +2,7 @@
 what instruction counts miss (microcoded instructions, latency chains, code
 layout, cache misses).
 
-    python3 tools/cyclecount.py --lejit NEW [--base main] [--python V]
+    python3 tools/cyclecount.py --lejit NEW [--base REF] [--python V]
                                 [-k NAME] [-r 3]
     python3 tools/cyclecount.py --plain --lejit NEW | --cpython-jit PATH ...
 
@@ -303,7 +303,7 @@ def main(argv):
     new_ref = lejitenv.take(argv, '--lejit')
     jit = lejitenv.take(argv, '--cpython-jit')
     plain = '--plain' in argv
-    base_ref = 'plain' if plain else lejitenv.take(argv, '--base') or 'main'
+    base_ref = 'plain' if plain else lejitenv.take(argv, '--base') or lejitenv.DEFAULT_LEJIT
     if bool(new_ref) == bool(jit):
         sys.exit(__doc__)
     if 'AuthenticAMD' not in open('/proc/cpuinfo').read():

@@ -14,7 +14,7 @@ Every tool then runs on `--python` (a version, pyenv's newest installed
 match, or a path; default 3.10) with `--lejit` installed into that version's
 venv first, a release build by pip: a GitHub ref of `tonysimpson/lejit`
 (branch, tag or full SHA) or a local directory, which is copied, so nothing
-is built in it; default the `LEJIT` environment variable, else `main`. Run
+is built in it; default the `LEJIT` environment variable, else the local checkout `~/work/lejit` (its `main` is never pushed, so GitHub's is behind). Run
 Python under `prlimit --as=4000000000`, and take a heavy-job slot before a
 long run.
 
@@ -30,7 +30,8 @@ long run.
   Python that can't compile it, lacks a module or attribute it needs, can't
   install its packages, or fails it under plain CPython. Third-party packages
   are installed by pip, pinned as pyperformance pins them, into
-  `build/pydeps/<version>/<script>/` on first use. The `hg_*` benchmarks
+  `build/pydeps/<version>/<script>/` on first use (PyPy's under
+  `build/pydeps/pypy<version>-<PyPy version>/`). The `hg_*` benchmarks
   (lejit-perf's own, not pyperformance's) run Mercurial 7.2.4 in-process
   with its pure Python modules only (none of its C or Rust extensions), on
   Mercurial's own repository at the 7.2.4 release, which
@@ -38,6 +39,19 @@ long run.
   100 MB) on first use. Mercurial 7.2.4 needs 3.9 or later, so they are
   skipped on 3.7 and 3.8. `instrcount.py`, the core
   set and the history are unchanged by it.
+- `tools/heldout/`: the held-out set, 12 benchmarks LeJIT was never tuned on,
+  to check that a change helps code it hasn't seen: byterunner (with its VM,
+  brvm, ported to pure Python) and pyelftools reading libpython3.10's ELF and
+  DWARF, Voxel Space terrain rendering with lists and with numpy, pycparser,
+  A* path finding, and a Quake-style map compiler (BSP tree and lightmaps) on
+  a generated level. Run them with `tools/pyperfext.py` and `--set heldout`
+  (warm, cold or time), or `tools/benchmarks.sh heldout`. They are never in
+  `--set all` or the history. Time them to judge a change once it's done,
+  but don't profile or count them while working on it.
+  `tools/heldout/benchmarks.py` lists them. A benchmark that has been tuned
+  against isn't held out any more; replace it. byterunner needs 3.10 or
+  later. The ELF is a copy of pyenv's 3.10.16 libpython, a local build, made
+  under `build/heldout/` on first use.
 - `tools/bench.py`: small kernels, LeJIT against CPython.
 - `tools/smoke.py`, `tools/smoke_loops.py`, `tools/smoke_budgets.txt`: the
   smoke test to run before pushing a change to the compiler: warm
@@ -48,8 +62,22 @@ long run.
   version's after a change that is meant to move them.
 - `tools/showcases.py`: the showcases, LeJIT against CPython, one run each.
 - `tools/benchmarks.sh`: installs LeJIT, times the small kernels,
-  pyperformance's core set, the extended set (`tools/pyperfext.py time`)
-  and the showcases, and keeps the tables in `build/bench/`.
+  pyperformance's core set, the extended set (`tools/pyperfext.py time`),
+  the showcases and the held-out set, and keeps the tables in
+  `build/bench/`. A run of several suites ends with each column's geometric
+  mean over all their benchmarks, each counting once. `--pypy`
+  adds PyPy's time and speed-up over CPython to each table: PyPy runs the
+  plain children, timed as CPython is. `--cpython-jit [PATH]` adds CPython's
+  own JIT the same way: two columns, one CPython commit built plain and with
+  `--enable-experimental-jit` (PATH is the JIT build's python, default the
+  newest under `build/cpython/`), each with its speed-up over CPython of
+  `--python`, and the JIT's over its plain build too; LeJIT stays on
+  `--python`. Each column's header names the Python it ran on.
+- `tools/build_cpython_jit.sh [COMMIT]`: builds a CPython commit (default
+  `~/work/cpython-src`'s `origin/main`, fetched) plain and with its JIT,
+  as pyenv builds CPython, into `build/cpython/<commit>/plain` and `jit`,
+  each with a `BUILD-INFO` saying the commit, configure arguments and LLVM
+  release (fetched into `build/llvm/` and its SHA-256 checked).
 - `tools/setup.sh`, `tools/lejitenv.py`: the Pythons and venvs, and the
   LeJIT install every tool does.
 - **CPython's own JIT:** `--cpython-jit PATH` in place of `--python` and
@@ -77,8 +105,11 @@ long run.
   `LEJIT_DEV_CODESTATS=1` in its own trees and needs `capstone` in the Python
   that runs it.
 - `tools/realsites.py NAME... --python 3.15 --lejit DIR`: where LeJIT makes
-  values real, ranked by run-time count, per benchmark, showcase or script
-  (a `LEJIT_DEV_REALSITES=1` build under `build/realsites/`).
+  values real, ranked by run-time count, per benchmark, showcase or script.
+  It runs the program under pointbreak (`~/work/pointbreak`, or
+  `--pointbreak DIR`; its `.venv` runs the tool) with LeJIT built as it ships
+  under `build/realsites/`, so LeJIT needs no hooks; it needs `pahole` and
+  `addr2line`.
 - `tools/profile_bench.py BENCH SECONDS`: one benchmark warm, for `perf
   record`; run it with a venv's Python after `tools/lejitenv.py install`.
 - `mite/`: Tony's mite load-testing framework benchmarked with and without

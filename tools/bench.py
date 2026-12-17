@@ -3,6 +3,8 @@ mode, best of three runs, results checked equal.
 
     python3 tools/bench.py            # table
     python3 tools/bench.py -k mandel  # only names containing 'mandel'
+    python3 tools/bench.py --pypy PATH   # PyPy's columns too: it runs the plain child
+    python3 tools/bench.py --cpython-jit PATH   # CPython's JIT's (pyperf37.take_columns)
 
 --python and --lejit pick the Python and the LeJIT, which is installed into
 that Python's venv first (tools/lejitenv.py: default 3.10 and main).
@@ -362,10 +364,13 @@ def child(mode, name):
 
 def main():
     import lejitenv
-    lejitenv.prepare(sys.argv)
+    lejitenv.prepare(sys.argv, cpython_jit=False)
+    columns = pyperf37.take_columns(sys.argv)
     names = [b[0] for b in BENCHMARKS]
     if '-k' in sys.argv:
         names = [n for n in names if sys.argv[sys.argv.index('-k') + 1] in n]
+    if columns:
+        return columns_main(names, columns)
     print('%-14s %9s %9s %7s  %s' % ('', 'CPython', 'LeJIT', 'speed-up', ''))
     tp = tn = 0.0
     for name in names:
@@ -387,11 +392,54 @@ def main():
         note = info if info not in ('', 'compiled') else ''
         if rp != rn:
             note += ' RESULTS DIFFER: %s vs %s' % (rp, rn)
+        else:
+            pyperf37.keep_ratio('LeJIT', p / n)
         print('%-14s %8.3fs %8.3fs %7.1fx  %s' % (name, p, n, p / n, note))
     if tn:
         print('%-14s %8.3fs %8.3fs %7.1fx' % ('total', tp, tn, tp / tn))
     else:
         print('(no benchmark matches)')
+
+
+def run_child(mode, name, python=None, env=None):
+    """(time, result, compile info) of the child, or (None, why it failed)"""
+    out = subprocess.run([python or sys.executable, __file__, '--child', mode, name],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         universal_newlines=True, env=env)
+    if out.returncode:
+        return None, (out.stderr.strip().splitlines() or ['?'])[-1][-80:]
+    return eval(out.stdout.strip().splitlines()[-1])
+
+
+def columns_main(names, columns):
+    """main's table with more columns (pyperf37.take_columns)"""
+    table = pyperf37.Table(14, columns, 1)
+    print(table.header(), flush=True)
+    ran = False
+    for name in names:
+        plain = run_child('plain', name)
+        if plain[0] is None:
+            print('%-14s CPython failed: %s' % (name, plain[1]), flush=True)
+            continue
+        tp, rp, _ = plain
+        got, notes = {}, []
+        for c in columns:
+            res = run_child(c.mode, name, c.python, c.environ())
+            if res[0] is None:
+                got[c.name] = None, ('failed', res[1])
+            elif res[1] != rp:
+                got[c.name] = res[0], ('differ', '%s vs %s' % (rp, res[1]))
+            else:
+                got[c.name] = res[0], None
+                if res[2] not in ('', 'compiled'):
+                    notes.append(res[2])
+        print(table.row(name, tp, got, '  ' + '; '.join(notes) if notes else ''), flush=True)
+        ran = True
+    if not ran:
+        print('(no benchmark matches)')
+        return
+    print(table.total())
+    print(table.geomean('benchmarks'))
 
 
 if __name__ == '__main__':

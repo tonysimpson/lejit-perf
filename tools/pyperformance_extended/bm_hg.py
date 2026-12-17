@@ -9,10 +9,11 @@ import sys
 
 import pyperf
 
-# hg_repo.py imports this to make the repository faster with the C extensions
+# hg_repo.py imports this to make the repository, with the C extensions
+# where they're built
 PURE = __name__ == '__main__'
 os.environ.update(HGRCPATH='', HGPLAIN='1', HGENCODING='utf-8',
-                  HGMODULEPOLICY='py' if PURE else 'c')
+                  HGMODULEPOLICY='py' if PURE else 'allow')
 if PURE:
     # imported directly, not through the module policy
     sys.modules['mercurial.zstd'] = None
