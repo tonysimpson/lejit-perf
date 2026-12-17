@@ -392,6 +392,8 @@ def main():
         note = info if info not in ('', 'compiled') else ''
         if rp != rn:
             note += ' RESULTS DIFFER: %s vs %s' % (rp, rn)
+        else:
+            pyperf37.keep_ratio('LeJIT', p / n)
         print('%-14s %8.3fs %8.3fs %7.1fx  %s' % (name, p, n, p / n, note))
     if tn:
         print('%-14s %8.3fs %8.3fs %7.1fx' % ('total', tp, tn, tp / tn))
