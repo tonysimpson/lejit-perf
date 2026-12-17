@@ -71,6 +71,7 @@ def main():
             print('%-16s %8.3fs %8.3fs  results differ' % (name, tp, tn), flush=True)
         else:
             ratios.append(tp / tn)
+            pyperf37.keep_ratio('LeJIT', tp / tn)
             print('%-16s %8.3fs %8.3fs %7.1fx' % (name, tp, tn, tp / tn), flush=True)
     if ratios:
         g = 1.0

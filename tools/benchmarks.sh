@@ -22,6 +22,9 @@
 #                                            programs LeJIT was never tuned on
 #                                            (tools/heldout/), timed the same way
 #
+# A run of several suites ends with the geometric mean of the speed-ups over
+# all their benchmarks, each counting once, so a suite weighs as many as it has.
+#
 # --python defaults to 3.10 and --lejit to $LEJIT, else main
 # (tools/lejitenv.py). --pypy adds PyPy's time and speed-up over CPython to
 # every table, and its geometric mean over the benchmarks it ran: PyPy runs
@@ -58,7 +61,7 @@ while [ $# -gt 0 ]; do
                 else
                     cpython_jit=newest
                 fi ;;
-        -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1 (try --help)"; exit 2 ;;
     esac
     shift
@@ -91,6 +94,9 @@ fi
 py=$(python3 "$here/tools/lejitenv.py" install --python "$python" --lejit "$lejit")
 mkdir -p "$here/build/bench"
 out=$here/build/bench/$(date +%Y-%m-%d-%H%M)-$("$py" -c 'import platform; print(platform.python_version())').txt
+ratios=$(mktemp)                       # every table's speed-ups (pyperf37.keep_ratio)
+trap 'rm -f "$ratios"' EXIT
+export LEJIT_BENCH_RATIOS=$ratios
 
 {
     echo "LeJIT benchmarks: $(date '+%Y-%m-%d %H:%M'), LeJIT $lejit"
@@ -117,6 +123,11 @@ print("PyPy %d.%d.%d (Python %s)" % (sys.pypy_version_info[:3] + (platform.pytho
                      "$py" "$here/tools/pyperfext.py" time --set heldout "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
         esac
     done
+    if [ ${#suites[@]} -gt 1 ]; then
+        echo
+        echo "== overall: every benchmark above"
+        "$py" "$here/tools/pyperf37.py" --overall "$ratios"
+    fi
 } 2>&1 | tee "$out"
 echo
 echo "saved: $out"

@@ -62,8 +62,10 @@ long run.
   version's after a change that is meant to move them.
 - `tools/showcases.py`: the showcases, LeJIT against CPython, one run each.
 - `tools/benchmarks.sh`: installs LeJIT, times the small kernels,
-  pyperformance's core set, the extended set (`tools/pyperfext.py time`)
-  and the showcases, and keeps the tables in `build/bench/`. `--pypy`
+  pyperformance's core set, the extended set (`tools/pyperfext.py time`),
+  the showcases and the held-out set, and keeps the tables in
+  `build/bench/`. A run of several suites ends with each column's geometric
+  mean over all their benchmarks, each counting once. `--pypy`
   adds PyPy's time and speed-up over CPython to each table: PyPy runs the
   plain children, timed as CPython is. `--cpython-jit [PATH]` adds CPython's
   own JIT the same way: two columns, one CPython commit built plain and with

@@ -395,6 +395,7 @@ def time_main(argv):
                 continue
             tn = jit[name][1]
             ratios.append(tp / tn)
+            pyperf37.keep_ratio('LeJIT', tp / tn)
             print('%-34s %8.3fs %8.3fs %7.2fx %6d' % (row, tp, tn, tp / tn, n), flush=True)
     if ratios:
         g = 1.0

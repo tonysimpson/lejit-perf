@@ -103,6 +103,32 @@ def geomean(ratios):
     return g ** (1 / len(ratios))
 
 
+def keep_ratio(column, ratio, base='CPython'):
+    """add a benchmark's speed-up to the file $LEJIT_BENCH_RATIOS, if set, for
+    overall: tools/benchmarks.sh sets it for every table of a run"""
+    path = os.environ.get('LEJIT_BENCH_RATIOS')
+    if path:
+        with open(path, 'a') as f:
+            f.write('%s\t%s\t%r\n' % (column, base, ratio))
+
+
+def overall(path):
+    """print the geometric mean of each column's speed-ups in path (keep_ratio),
+    every benchmark of every table counting once"""
+    ratios = {}
+    with open(path) as f:
+        for line in f:
+            column, base, ratio = line.rstrip('\n').split('\t')
+            ratios.setdefault((column, base), []).append(float(ratio))
+    if not ratios:
+        print('(no benchmark ran)')
+        return
+    print('%-30s %8s %11s' % ('geometric mean', 'speed-up', 'benchmarks'))
+    for (column, base), rs in ratios.items():
+        name = column if base == 'CPython' else '%s vs %s' % (column, base)
+        print('%-30s %7.2fx %11d' % (name, geomean(rs), len(rs)))
+
+
 class Table:
     """a timing table: plain CPython's time, then each column's time and
     speed-ups. A column's speed-up over another column counts only when
@@ -157,6 +183,7 @@ class Table:
                     continue
                 row += ' %7.*fx' % (self.prec, bt / t)
                 c.ratios[b].append(bt / t)
+                keep_ratio(c.name, bt / t, b)
                 c.totals[b][0] += bt
                 c.totals[b][1] += t
         return row + tail + ('  ' + '; '.join(notes) if notes else '')
@@ -340,6 +367,7 @@ def main():
                 print('%-26s loop counts differ: %d, %d' % (name, n, nn))
                 continue
             ratios.append(tp / tn)
+            keep_ratio('LeJIT', tp / tn)
             print('%-26s %8.3fs %8.3fs %7.2fx %6d' % (name, tp, tn, tp / tn, n))
     if ratios:
         g = 1.0
@@ -380,5 +408,7 @@ def columns_main(scripts, columns):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--child']:
         child(sys.argv[2], sys.argv[3], eval(sys.argv[4]))
+    elif sys.argv[1:2] == ['--overall']:
+        overall(sys.argv[2])
     else:
         main()
