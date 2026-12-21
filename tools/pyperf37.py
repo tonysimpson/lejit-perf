@@ -242,6 +242,9 @@ def start_lejit(d=None):
             has_lejit = False
     if has_lejit:
         import lejit
+        if not hasattr(lejit, '_core'):
+            # today's LeJIT: the extension itself, which starts on import
+            return lejit
         if lejit._core is None:
             raise SystemExit('no LeJIT built for this Python in %s' % (d or lejit.__file__))
         lejit.start()
