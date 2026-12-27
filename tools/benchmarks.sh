@@ -3,7 +3,7 @@
 # and keeping a copy in build/bench/<date>-<python>.txt. Run from anywhere:
 #
 #   tools/benchmarks.sh                # every suite
-#   tools/benchmarks.sh pyperf ext     # some: bench, pyperf, ext, showcase, heldout
+#   tools/benchmarks.sh pyperf ext     # some: bench, pyperf, ext, showcase, heldout, jetstream
 #   tools/benchmarks.sh -k richards    # only names containing 'richards'
 #   tools/benchmarks.sh --python 3.7   # pyenv's 3.7, or a path
 #   tools/benchmarks.sh --lejit my-branch          # a GitHub ref
@@ -21,6 +21,9 @@
 #         heldout   tools/pyperfext.py time --set heldout
 #                                            programs LeJIT was never tuned on
 #                                            (tools/heldout/), timed the same way
+#         jetstream tools/pyperfext.py time --set jetstream
+#                                            JetStream 3's workloads ported to Python
+#                                            (tools/jetstream/), timed the same way
 #
 # A run of several suites ends with the geometric mean of the speed-ups over
 # all their benchmarks, each counting once, so a suite weighs as many as it has.
@@ -47,26 +50,26 @@ pypy=
 cpython_jit=
 while [ $# -gt 0 ]; do
     case "$1" in
-        bench|pyperf|ext|showcase|heldout) suites+=("$1") ;;
+        bench|pyperf|ext|showcase|heldout|jetstream) suites+=("$1") ;;
         -k) filter=(-k "$2"); shift ;;
         --python) python=$2; shift ;;
         --lejit) lejit=$2; shift ;;
-        --pypy) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase|heldout)$ ]]; then
+        --pypy) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase|heldout|jetstream)$ ]]; then
                     pypy=$2; shift
                 else
                     pypy=newest
                 fi ;;
-        --cpython-jit) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase|heldout)$ ]]; then
+        --cpython-jit) if [ $# -gt 1 ] && [[ $2 != -* ]] && [[ ! $2 =~ ^(bench|pyperf|ext|showcase|heldout|jetstream)$ ]]; then
                     cpython_jit=$2; shift
                 else
                     cpython_jit=newest
                 fi ;;
-        -h|--help) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1 (try --help)"; exit 2 ;;
     esac
     shift
 done
-[ ${#suites[@]} -eq 0 ] && suites=(bench pyperf ext showcase heldout)
+[ ${#suites[@]} -eq 0 ] && suites=(bench pyperf ext showcase heldout jetstream)
 
 extra_args=()
 if [ "$pypy" = newest ]; then
@@ -121,6 +124,8 @@ print("PyPy %d.%d.%d (Python %s)" % (sys.pypy_version_info[:3] + (platform.pytho
                      "$py" "$here/tools/showcases.py" "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
             heldout) echo "== held out (tools/pyperfext.py time --set heldout)"
                      "$py" "$here/tools/pyperfext.py" time --set heldout "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
+            jetstream) echo "== JetStream 3, ported to Python (tools/pyperfext.py time --set jetstream)"
+                     "$py" "$here/tools/pyperfext.py" time --set jetstream "${filter[@]}" "${extra_args[@]}" || echo "(failed)" ;;
         esac
     done
     if [ ${#suites[@]} -gt 1 ]; then
