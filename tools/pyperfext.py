@@ -3,10 +3,10 @@
 pyperformance 1.14.0 that runs in-process, counted as tools/instrcount.py
 counts the core set (the 23 in tools/pyperformance/), by its functions.
 
-    python3 tools/pyperfext.py cold|warm [--set extended|all|heldout] [-k NAME]
+    python3 tools/pyperfext.py cold|warm [--set extended|all|heldout|jetstream] [-k NAME]
                                [-b BENCH | --each] [-n 20] [-r 1] [--plain]
                                [--python V] [--lejit REF]
-    python3 tools/pyperfext.py time [--set extended|heldout] [-k NAME] [--python V]
+    python3 tools/pyperfext.py time [--set extended|heldout|jetstream] [-k NAME] [--python V]
                                     [--lejit REF] [--pypy PATH]
                                     [--cpython-jit PATH [--cpython-plain PATH]]
 
@@ -22,7 +22,8 @@ as it prints them, then the extended rows and "total extended". --set
 heldout runs the held-out set instead (tools/heldout/, listed in its
 benchmarks.py the same way): programs LeJIT was never tuned on, to check
 that what helps the other sets helps code it hasn't seen. It is never part
-of --set all, nor of tools/instrhistory.py's records. The other
+of --set all, nor of tools/instrhistory.py's records. --set jetstream runs
+Python ports of JetStream 3's workloads (tools/jetstream/), neither. The other
 options are tools/instrcount.py's; -k matches benchmark names. A benchmark
 this Python can't run gets a row saying why: its script doesn't compile, a
 module or attribute in its needs is missing, its packages don't install, or
@@ -53,9 +54,10 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
 EXTENDED_DIR = os.path.join(TOOLS, 'pyperformance_extended')
 HELDOUT_DIR = os.path.join(TOOLS, 'heldout')
-SET_DIRS = {'extended': EXTENDED_DIR, 'heldout': HELDOUT_DIR}
+SET_DIRS = {'extended': EXTENDED_DIR, 'heldout': HELDOUT_DIR,
+            'jetstream': os.path.join(TOOLS, 'jetstream')}
 PYDEPS = os.path.join(ROOT, 'build', 'pydeps')
-SETS = ('core', 'extended', 'all', 'heldout')
+SETS = ('core', 'extended', 'all', 'heldout', 'jetstream')
 sys.path.insert(0, TOOLS)
 import instrcount  # noqa: E402
 import pyperf37  # noqa: E402
@@ -362,7 +364,7 @@ def time_main(argv):
     columns = pyperf37.take_columns(argv)
     which = argv[argv.index('--set') + 1] if '--set' in argv else 'extended'
     if which not in SET_DIRS:
-        sys.exit('time --set takes extended or heldout')
+        sys.exit('time --set takes %s' % ', '.join(SET_DIRS))
     keys = [argv[i + 1] for i, a in enumerate(argv) if a == '-k']
     chosen = [b for b in extended(which) if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
@@ -438,8 +440,8 @@ def columns_time(chosen, unprepared, columns):
 def main(argv):
     what = argv[0]
     which = argv[argv.index('--set') + 1] if '--set' in argv else 'extended'
-    if which not in ('extended', 'all', 'heldout'):
-        sys.exit('--set takes extended, all or heldout')
+    if which not in ('all',) + tuple(SET_DIRS):
+        sys.exit('--set takes all, %s' % ', '.join(SET_DIRS))
     if which == 'all':
         instrcount.main([a for i, a in enumerate(argv)
                          if a != '--set' and argv[i - 1] != '--set'])
@@ -450,7 +452,7 @@ def main(argv):
     mode = 'plain' if '--plain' in argv else 'lejit'
     each = '--each' in argv
     me = os.path.abspath(__file__)
-    chosen = [b for b in extended('heldout' if which == 'heldout' else 'extended')
+    chosen = [b for b in extended('extended' if which == 'all' else which)
               if not keys or any(k in b.name for k in keys)]
     install_deps(chosen)
     unprepared = prepare(chosen)

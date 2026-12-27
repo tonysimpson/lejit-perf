@@ -52,6 +52,12 @@ long run.
   against isn't held out any more; replace it. byterunner needs 3.10 or
   later. The ELF is a copy of pyenv's 3.10.16 libpython, a local build, made
   under `build/heldout/` on first use.
+- `tools/jetstream/`: JetStream 3's workloads ported to Python, the ones
+  that make sense in Python and aren't in the other sets already
+  (`benchmarks.py` there lists them, with what was left out and why). Each
+  checks its results against the JavaScript's. Run them with
+  `tools/pyperfext.py` and `--set jetstream`, or `tools/benchmarks.sh
+  jetstream`. Their licences are in `tools/jetstream/licenses/`.
 - `tools/bench.py`: small kernels, LeJIT against CPython.
 - `tools/smoke.py`, `tools/smoke_loops.py`, `tools/smoke_budgets.txt`: the
   smoke test to run before pushing a change to the compiler: warm
@@ -63,7 +69,7 @@ long run.
 - `tools/showcases.py`: the showcases, LeJIT against CPython, one run each.
 - `tools/benchmarks.sh`: installs LeJIT, times the small kernels,
   pyperformance's core set, the extended set (`tools/pyperfext.py time`),
-  the showcases and the held-out set, and keeps the tables in
+  the showcases, the held-out set and the JetStream ports, and keeps the tables in
   `build/bench/`. A run of several suites ends with each column's geometric
   mean over all their benchmarks, each counting once. `--pypy`
   adds PyPy's time and speed-up over CPython to each table: PyPy runs the
