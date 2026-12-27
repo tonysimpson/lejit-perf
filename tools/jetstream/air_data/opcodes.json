@@ -1,0 +1,3547 @@
+{
+"codes": {
+"AbsDouble": 0,
+"AbsFloat": 1,
+"Add16": 2,
+"Add32": 3,
+"Add64": 4,
+"Add8": 5,
+"AddDouble": 6,
+"AddFloat": 7,
+"And32": 8,
+"And64": 9,
+"AndDouble": 10,
+"AndFloat": 11,
+"Branch32": 12,
+"Branch64": 13,
+"Branch8": 14,
+"BranchAdd32": 15,
+"BranchAdd64": 16,
+"BranchDouble": 17,
+"BranchFloat": 18,
+"BranchMul32": 19,
+"BranchMul64": 20,
+"BranchNeg32": 21,
+"BranchNeg64": 22,
+"BranchSub32": 23,
+"BranchSub64": 24,
+"BranchTest32": 25,
+"BranchTest64": 26,
+"BranchTest8": 27,
+"CCall": 28,
+"CeilDouble": 29,
+"CeilFloat": 30,
+"ColdCCall": 31,
+"Compare32": 32,
+"Compare64": 33,
+"CompareDouble": 34,
+"CompareFloat": 35,
+"ConvertDoubleToFloat": 36,
+"ConvertFloatToDouble": 37,
+"ConvertInt32ToDouble": 38,
+"ConvertInt32ToFloat": 39,
+"ConvertInt64ToDouble": 40,
+"ConvertInt64ToFloat": 41,
+"CountLeadingZeros32": 42,
+"CountLeadingZeros64": 43,
+"Div32": 44,
+"Div64": 45,
+"DivDouble": 46,
+"DivFloat": 47,
+"FloorDouble": 48,
+"FloorFloat": 49,
+"Jump": 50,
+"Lea": 51,
+"Load16": 52,
+"Load16SignedExtendTo32": 53,
+"Load8": 54,
+"Load8SignedExtendTo32": 55,
+"Lshift32": 56,
+"Lshift64": 57,
+"Move": 58,
+"Move32": 59,
+"Move32ToFloat": 60,
+"Move64ToDouble": 61,
+"MoveConditionally32": 62,
+"MoveConditionally64": 63,
+"MoveConditionallyDouble": 64,
+"MoveConditionallyFloat": 65,
+"MoveConditionallyTest32": 66,
+"MoveConditionallyTest64": 67,
+"MoveDouble": 68,
+"MoveDoubleConditionally32": 69,
+"MoveDoubleConditionally64": 70,
+"MoveDoubleConditionallyDouble": 71,
+"MoveDoubleConditionallyFloat": 72,
+"MoveDoubleConditionallyTest32": 73,
+"MoveDoubleConditionallyTest64": 74,
+"MoveDoubleTo64": 75,
+"MoveFloat": 76,
+"MoveFloatTo32": 77,
+"MoveZeroToDouble": 78,
+"Mul32": 79,
+"Mul64": 80,
+"MulDouble": 81,
+"MulFloat": 82,
+"MultiplyAdd32": 83,
+"MultiplyAdd64": 84,
+"MultiplyNeg32": 85,
+"MultiplyNeg64": 86,
+"MultiplySub32": 87,
+"MultiplySub64": 88,
+"Neg32": 89,
+"Neg64": 90,
+"NegateDouble": 91,
+"Nop": 92,
+"Not32": 93,
+"Not64": 94,
+"Oops": 95,
+"Or32": 96,
+"Or64": 97,
+"Patch": 98,
+"Ret32": 99,
+"Ret64": 100,
+"RetDouble": 101,
+"RetFloat": 102,
+"Rshift32": 103,
+"Rshift64": 104,
+"Shuffle": 105,
+"SignExtend16To32": 106,
+"SignExtend32ToPtr": 107,
+"SignExtend8To32": 108,
+"SqrtDouble": 109,
+"SqrtFloat": 110,
+"Store16": 111,
+"Store8": 112,
+"StoreZero32": 113,
+"Sub32": 114,
+"Sub64": 115,
+"SubDouble": 116,
+"SubFloat": 117,
+"Swap32": 118,
+"Swap64": 119,
+"Test32": 120,
+"Test64": 121,
+"Urshift32": 122,
+"Urshift64": 123,
+"X86ConvertToDoubleWord32": 124,
+"X86ConvertToQuadWord64": 125,
+"X86Div32": 126,
+"X86Div64": 127,
+"Xor32": 128,
+"Xor64": 129,
+"XorDouble": 130,
+"XorFloat": 131,
+"ZeroExtend16To32": 132,
+"ZeroExtend8To32": 133
+},
+"customEffects": [
+"CCall",
+"ColdCCall",
+"Patch",
+"Shuffle"
+],
+"forEachArg": {
+"AbsDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"AbsFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"Add16": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+16
+],
+[
+"UseDef",
+"GP",
+16
+]
+]
+}
+},
+"Add32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Add64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"Add8": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+8
+],
+[
+"UseDef",
+"GP",
+8
+]
+]
+}
+},
+"AddDouble": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+64
+],
+[
+"UseDef",
+"FP",
+64
+]
+],
+"3": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"AddFloat": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+32
+],
+[
+"UseDef",
+"FP",
+32
+]
+],
+"3": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"And32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"And64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"AndDouble": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+64
+],
+[
+"UseDef",
+"FP",
+64
+]
+],
+"3": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"AndFloat": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+32
+],
+[
+"UseDef",
+"FP",
+32
+]
+],
+"3": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"Branch32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+]
+]
+}
+},
+"Branch64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+]
+]
+}
+},
+"Branch8": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+8
+],
+[
+"Use",
+"GP",
+8
+]
+]
+}
+},
+"BranchAdd32": {
+"forms": {
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"4": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"BranchAdd64": {
+"forms": {
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"4": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+64
+]
+]
+}
+},
+"BranchDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+]
+]
+}
+},
+"BranchFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+]
+]
+}
+},
+"BranchMul32": {
+"forms": {
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"4": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Scratch",
+"GP",
+32
+],
+[
+"Scratch",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"BranchMul64": {
+"forms": {
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"UseZDef",
+"GP",
+64
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Scratch",
+"GP",
+64
+],
+[
+"Scratch",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+64
+]
+]
+}
+},
+"BranchNeg32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+]
+}
+},
+"BranchNeg64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+64
+]
+]
+}
+},
+"BranchSub32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+]
+}
+},
+"BranchSub64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+]
+}
+},
+"BranchTest32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+]
+]
+}
+},
+"BranchTest64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+]
+]
+}
+},
+"BranchTest8": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+8
+],
+[
+"Use",
+"GP",
+8
+]
+]
+}
+},
+"CCall": {
+"custom": "CCall"
+},
+"CeilDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"CeilFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"ColdCCall": {
+"custom": "ColdCCall"
+},
+"Compare32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Compare64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"CompareDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"CompareFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"ConvertDoubleToFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"ConvertFloatToDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"ConvertInt32ToDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"ConvertInt32ToFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"ConvertInt64ToDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"ConvertInt64ToFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"CountLeadingZeros32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"CountLeadingZeros64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"Div32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Div64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"DivDouble": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+64
+],
+[
+"UseDef",
+"FP",
+64
+]
+],
+"3": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"DivFloat": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+32
+],
+[
+"UseDef",
+"FP",
+32
+]
+],
+"3": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"FloorDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"FloorFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"Jump": {
+"forms": {
+"any": []
+}
+},
+"Lea": {
+"forms": {
+"any": [
+[
+"UseAddr",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"Load16": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+16
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Load16SignedExtendTo32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+16
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Load8": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+8
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Load8SignedExtendTo32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+8
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Lshift32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Lshift64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+64
+]
+]
+}
+},
+"Move": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"Move32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Move32ToFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"Move64ToDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveConditionally32": {
+"forms": {
+"5": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"UseDef",
+"GP",
+"Ptr"
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"MoveConditionally64": {
+"forms": {
+"5": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"UseDef",
+"GP",
+"Ptr"
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"MoveConditionallyDouble": {
+"forms": {
+"5": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"UseDef",
+"GP",
+"Ptr"
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"MoveConditionallyFloat": {
+"forms": {
+"5": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"UseDef",
+"GP",
+"Ptr"
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"MoveConditionallyTest32": {
+"forms": {
+"5": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"UseDef",
+"GP",
+"Ptr"
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"MoveConditionallyTest64": {
+"forms": {
+"5": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"UseDef",
+"GP",
+"Ptr"
+]
+],
+"6": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Use",
+"GP",
+"Ptr"
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"MoveDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleConditionally32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleConditionally64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleConditionallyDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleConditionallyFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleConditionallyTest32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleConditionallyTest64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MoveDoubleTo64": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"MoveFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"MoveFloatTo32": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"GP",
+32
+]
+]
+}
+},
+"MoveZeroToDouble": {
+"forms": {
+"any": [
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"Mul32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Mul64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"MulDouble": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+64
+],
+[
+"UseDef",
+"FP",
+64
+]
+],
+"3": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"MulFloat": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+32
+],
+[
+"UseDef",
+"FP",
+32
+]
+],
+"3": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"MultiplyAdd32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"MultiplyAdd64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"MultiplyNeg32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"MultiplyNeg64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+64
+]
+]
+}
+},
+"MultiplySub32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"MultiplySub64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"Neg32": {
+"forms": {
+"any": [
+[
+"UseZDef",
+"GP",
+32
+]
+]
+}
+},
+"Neg64": {
+"forms": {
+"any": [
+[
+"UseDef",
+"GP",
+64
+]
+]
+}
+},
+"NegateDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"Nop": {
+"forms": {
+"any": []
+}
+},
+"Not32": {
+"forms": {
+"1": [
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Not64": {
+"forms": {
+"1": [
+[
+"UseDef",
+"GP",
+64
+]
+],
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"Oops": {
+"forms": {
+"any": []
+}
+},
+"Or32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Or64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"Patch": {
+"custom": "Patch"
+},
+"Ret32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+]
+]
+}
+},
+"Ret64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+]
+]
+}
+},
+"RetDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+]
+]
+}
+},
+"RetFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+]
+]
+}
+},
+"Rshift32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Rshift64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+64
+]
+]
+}
+},
+"Shuffle": {
+"custom": "Shuffle"
+},
+"SignExtend16To32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+16
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"SignExtend32ToPtr": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Def",
+"GP",
+"Ptr"
+]
+]
+}
+},
+"SignExtend8To32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+8
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"SqrtDouble": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"SqrtFloat": {
+"forms": {
+"any": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"Store16": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+16
+],
+[
+"Def",
+"GP",
+16
+]
+]
+}
+},
+"Store8": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+8
+],
+[
+"Def",
+"GP",
+8
+]
+]
+}
+},
+"StoreZero32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+]
+]
+}
+},
+"Sub32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+]
+}
+},
+"Sub64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+]
+}
+},
+"SubDouble": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+64
+],
+[
+"UseDef",
+"FP",
+64
+]
+],
+"3": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"SubFloat": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+32
+],
+[
+"UseDef",
+"FP",
+32
+]
+],
+"3": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"Swap32": {
+"forms": {
+"any": [
+[
+"UseDef",
+"GP",
+32
+],
+[
+"UseDef",
+"GP",
+32
+]
+]
+}
+},
+"Swap64": {
+"forms": {
+"any": [
+[
+"UseDef",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+]
+}
+},
+"Test32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Test64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Urshift32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Urshift64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"ZDef",
+"GP",
+64
+]
+]
+}
+},
+"X86ConvertToDoubleWord32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"X86ConvertToQuadWord64": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"X86Div32": {
+"forms": {
+"any": [
+[
+"UseZDef",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+]
+]
+}
+},
+"X86Div64": {
+"forms": {
+"any": [
+[
+"UseZDef",
+"GP",
+64
+],
+[
+"UseZDef",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+]
+]
+}
+},
+"Xor32": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+32
+],
+[
+"UseZDef",
+"GP",
+32
+]
+],
+"3": [
+[
+"Use",
+"GP",
+32
+],
+[
+"Use",
+"GP",
+32
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"Xor64": {
+"forms": {
+"2": [
+[
+"Use",
+"GP",
+64
+],
+[
+"UseDef",
+"GP",
+64
+]
+],
+"3": [
+[
+"Use",
+"GP",
+64
+],
+[
+"Use",
+"GP",
+64
+],
+[
+"Def",
+"GP",
+64
+]
+]
+}
+},
+"XorDouble": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+64
+],
+[
+"UseDef",
+"FP",
+64
+]
+],
+"3": [
+[
+"Use",
+"FP",
+64
+],
+[
+"Use",
+"FP",
+64
+],
+[
+"Def",
+"FP",
+64
+]
+]
+}
+},
+"XorFloat": {
+"forms": {
+"2": [
+[
+"Use",
+"FP",
+32
+],
+[
+"UseDef",
+"FP",
+32
+]
+],
+"3": [
+[
+"Use",
+"FP",
+32
+],
+[
+"Use",
+"FP",
+32
+],
+[
+"Def",
+"FP",
+32
+]
+]
+}
+},
+"ZeroExtend16To32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+16
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+},
+"ZeroExtend8To32": {
+"forms": {
+"any": [
+[
+"Use",
+"GP",
+8
+],
+[
+"ZDef",
+"GP",
+32
+]
+]
+}
+}
+},
+"nonArgEffects": [
+"Branch8",
+"Branch32",
+"Branch64",
+"BranchTest8",
+"BranchTest32",
+"BranchTest64",
+"BranchDouble",
+"BranchFloat",
+"BranchAdd32",
+"BranchAdd64",
+"BranchMul32",
+"BranchMul64",
+"BranchSub32",
+"BranchSub64",
+"BranchNeg32",
+"BranchNeg64",
+"Jump",
+"Ret32",
+"Ret64",
+"RetFloat",
+"RetDouble",
+"Oops"
+],
+"opcodes": [
+"Nop",
+"Add32",
+"Add8",
+"Add16",
+"Add64",
+"AddDouble",
+"AddFloat",
+"Sub32",
+"Sub64",
+"SubDouble",
+"SubFloat",
+"Neg32",
+"Neg64",
+"NegateDouble",
+"Mul32",
+"Mul64",
+"MultiplyAdd32",
+"MultiplyAdd64",
+"MultiplySub32",
+"MultiplySub64",
+"MultiplyNeg32",
+"MultiplyNeg64",
+"Div32",
+"Div64",
+"MulDouble",
+"MulFloat",
+"DivDouble",
+"DivFloat",
+"X86ConvertToDoubleWord32",
+"X86ConvertToQuadWord64",
+"X86Div32",
+"X86Div64",
+"Lea",
+"And32",
+"And64",
+"AndDouble",
+"AndFloat",
+"XorDouble",
+"XorFloat",
+"Lshift32",
+"Lshift64",
+"Rshift32",
+"Rshift64",
+"Urshift32",
+"Urshift64",
+"Or32",
+"Or64",
+"Xor32",
+"Xor64",
+"Not32",
+"Not64",
+"AbsDouble",
+"AbsFloat",
+"CeilDouble",
+"CeilFloat",
+"FloorDouble",
+"FloorFloat",
+"SqrtDouble",
+"SqrtFloat",
+"ConvertInt32ToDouble",
+"ConvertInt64ToDouble",
+"ConvertInt32ToFloat",
+"ConvertInt64ToFloat",
+"CountLeadingZeros32",
+"CountLeadingZeros64",
+"ConvertDoubleToFloat",
+"ConvertFloatToDouble",
+"Move",
+"Swap32",
+"Swap64",
+"Move32",
+"StoreZero32",
+"SignExtend32ToPtr",
+"ZeroExtend8To32",
+"SignExtend8To32",
+"ZeroExtend16To32",
+"SignExtend16To32",
+"MoveFloat",
+"MoveDouble",
+"MoveZeroToDouble",
+"Move64ToDouble",
+"Move32ToFloat",
+"MoveDoubleTo64",
+"MoveFloatTo32",
+"Load8",
+"Store8",
+"Load8SignedExtendTo32",
+"Load16",
+"Load16SignedExtendTo32",
+"Store16",
+"Compare32",
+"Compare64",
+"Test32",
+"Test64",
+"CompareDouble",
+"CompareFloat",
+"Branch8",
+"Branch32",
+"Branch64",
+"BranchTest8",
+"BranchTest32",
+"BranchTest64",
+"BranchDouble",
+"BranchFloat",
+"BranchAdd32",
+"BranchAdd64",
+"BranchMul32",
+"BranchMul64",
+"BranchSub32",
+"BranchSub64",
+"BranchNeg32",
+"BranchNeg64",
+"MoveConditionally32",
+"MoveConditionally64",
+"MoveConditionallyTest32",
+"MoveConditionallyTest64",
+"MoveConditionallyDouble",
+"MoveConditionallyFloat",
+"MoveDoubleConditionally32",
+"MoveDoubleConditionally64",
+"MoveDoubleConditionallyTest32",
+"MoveDoubleConditionallyTest64",
+"MoveDoubleConditionallyDouble",
+"MoveDoubleConditionallyFloat",
+"Jump",
+"Ret32",
+"Ret64",
+"RetFloat",
+"RetDouble",
+"Oops",
+"Shuffle",
+"Patch",
+"CCall",
+"ColdCCall"
+]
+}
